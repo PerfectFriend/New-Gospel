@@ -1,19 +1,17 @@
 import { forwardRef } from 'react';
-import type { BookPageSpec, Lang, PaperTheme } from '../data/types';
-import { A4_HEIGHT, A4_WIDTH, BookPageView } from './BookPageView';
+import { A4_HEIGHT, A4_WIDTH } from '../data/edition';
+import type { BookPageSpec, Lang, PaperTheme, VolumeId } from '../data/types';
+import { BookPageView } from './BookPageView';
 
 interface PdfExportStageProps {
   pages: BookPageSpec[];
+  volumeId: VolumeId;
   lang: Lang;
   theme: PaperTheme;
 }
 
-/**
- * Off-screen 1:1 A4 (794x1123px) render container used both by html-to-image + jsPDF
- * and by native @media print rules for crisp vector A4 printing.
- */
 export const PdfExportStage = forwardRef<HTMLDivElement, PdfExportStageProps>(
-  function PdfExportStage({ pages, lang, theme }, ref) {
+  function PdfExportStage({ pages, volumeId, lang, theme }, ref) {
     return (
       <div
         aria-hidden="true"
@@ -22,12 +20,12 @@ export const PdfExportStage = forwardRef<HTMLDivElement, PdfExportStageProps>(
         <div ref={ref} className="flex flex-col gap-0">
           {pages.map((page) => (
             <div
-              key={`${page.kind}-${page.pageNumber}-${lang}-${theme}`}
+              key={`${volumeId}-${page.kind}-${page.pageNumber}-${lang}-${theme}`}
               data-pdf-page={page.pageNumber}
               className="print-page-break"
               style={{ width: `${A4_WIDTH}px`, height: `${A4_HEIGHT}px` }}
             >
-              <BookPageView page={page} lang={lang} theme={theme} exportMode />
+              <BookPageView page={page} volumeId={volumeId} lang={lang} theme={theme} exportMode />
             </div>
           ))}
         </div>

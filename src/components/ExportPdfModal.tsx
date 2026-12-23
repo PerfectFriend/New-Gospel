@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Check, Download, Printer, X } from 'lucide-react';
 import type { Lang, PaperTheme } from '../data/types';
-import { LANG_LABELS, UI_LOCALES } from '../data/locales';
+import { LANG_LABELS, type UiLocale } from '../data/locales';
 
 export type ExportScope = 'full' | 'current';
 
@@ -11,6 +11,7 @@ interface ExportPdfModalProps {
   defaultLang: Lang;
   defaultTheme: PaperTheme;
   activePageNumber: number;
+  uiLocales: Record<Lang, UiLocale>;
   isExporting: boolean;
   exportProgress: { current: number; total: number } | null;
   exportStatus: 'idle' | 'success' | 'error';
@@ -29,6 +30,7 @@ export function ExportPdfModal({
   defaultLang,
   defaultTheme,
   activePageNumber,
+  uiLocales,
   isExporting,
   exportProgress,
   exportStatus,
@@ -49,7 +51,7 @@ export function ExportPdfModal({
 
   if (!isOpen) return null;
 
-  const ui = UI_LOCALES[selectedLang];
+  const ui = uiLocales[selectedLang];
   const progressPct =
     exportProgress && exportProgress.total > 0
       ? Math.round((exportProgress.current / exportProgress.total) * 100)
@@ -64,13 +66,13 @@ export function ExportPdfModal({
       onClick={() => !isExporting && onClose()}
     >
       <div
-        className="w-full max-w-lg rounded-xl bg-[#111116] border border-[#D4A843]/30 shadow-2xl overflow-hidden"
+        className="w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-xl bg-[#111116] border border-[#D4A843]/30 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-start justify-between gap-4 px-6 py-5 border-b border-white/10">
-          <div className="space-y-1">
-            <h2 id="export-pdf-title" className="font-display text-3xl font-semibold text-[#F4F0E6] leading-tight">
+        <div className="flex items-start justify-between gap-3 px-5 py-4 sm:px-6 sm:py-5 border-b border-white/10">
+          <div className="space-y-1 min-w-0">
+            <h2 id="export-pdf-title" className="font-display text-2xl sm:text-3xl font-semibold text-[#F4F0E6] leading-tight">
               {ui.modalTitle}
             </h2>
             <p className="text-xs text-[#A8A29E]">{ui.modalSubtitle}</p>
@@ -86,7 +88,7 @@ export function ExportPdfModal({
           </button>
         </div>
 
-        <div className="p-6 space-y-5">
+        <div className="p-5 sm:p-6 space-y-5">
           {/* Language */}
           <div className="space-y-2">
             <label className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#D4A843]">
@@ -99,13 +101,14 @@ export function ExportPdfModal({
                   type="button"
                   disabled={isExporting}
                   onClick={() => setSelectedLang(code)}
-                  className={`py-2.5 px-3 rounded-lg text-xs font-semibold border transition-colors ${
+                  className={`py-2.5 px-2 rounded-lg text-xs font-semibold border transition-colors whitespace-nowrap ${
                     selectedLang === code
                       ? 'bg-[#D4A843] text-[#08080A] border-[#D4A843]'
                       : 'bg-[#181820] text-[#D6D3D1] border-white/10 hover:border-[#D4A843]/60'
                   }`}
                 >
-                  {LANG_LABELS[code].short} · {LANG_LABELS[code].full}
+                  <span>{LANG_LABELS[code].short}</span>
+                  <span className="hidden sm:inline"> · {LANG_LABELS[code].full}</span>
                 </button>
               ))}
             </div>
@@ -174,7 +177,7 @@ export function ExportPdfModal({
                     : 'bg-[#181820] text-[#D6D3D1] border-white/10 hover:border-white/25'
                 }`}
               >
-                {ui.modalScopeChapter} (#{String(activePageNumber).padStart(2, '0')})
+                {ui.modalScopeChapter} ({String(activePageNumber).padStart(2, '0')})
               </button>
             </div>
           </div>

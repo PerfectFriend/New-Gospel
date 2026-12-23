@@ -1,6 +1,6 @@
 {
   "name": "Gospel of the Black Cats",
-  "description": "A six-panel gothic baroque cyberpunk comic gallery chronicling Pope Mittens and Archmage Shadow through sacred parodies.",
+  "description": "Two complete gothic baroque cyberpunk comic volumes (38 A4 pages, 28 unique illustrations): Gospel of the Black Cats (Vol. I) and The Catocalypse (Vol. II, Revelation) in Russian, English, and Spanish with PDF export.",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

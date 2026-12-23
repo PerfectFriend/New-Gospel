@@ -1,6 +1,5 @@
-import type { CharacterDossier, Lang, LocalizedText } from './types';
-
-export const COVER_IMAGE_SRC = '/src/assets/images/comic_cover_1798026722944.jpg';
+import { EDITION_LINKS, EDITION_STATS } from './edition';
+import type { CharacterDossier, Lang, LocalizedText, TestamentBook } from './types';
 
 export interface UiLocale {
   brandTitle: string;
@@ -10,7 +9,8 @@ export interface UiLocale {
   navRead: string;
   navChapters: string;
   navCharacters: string;
-  navAudit: string;
+  navEdition: string;
+  navSupport: string;
   exportPdf: string;
   heroEyebrow: string;
   heroHeading: string;
@@ -24,11 +24,8 @@ export interface UiLocale {
   nextPage: string;
   pageOf: string;
   jumpLabel: string;
-  bookNames: {
-    prologue: string;
-    old: string;
-    new: string;
-  };
+  bookNames: Record<TestamentBook, string>;
+  bookShortLabels: Record<TestamentBook, string>;
   coverKicker: string;
   coverImprint: string;
   titleEpigraph: string;
@@ -37,30 +34,32 @@ export interface UiLocale {
   titleEditionSpecs: string[];
   tocHeading: string;
   tocSubtitle: string;
-  tocPrologueLabel: string;
   tocBackMatter: string;
   tocDossierTitle: string;
   tocColophonTitle: string;
+  tocSupportTitle: string;
   sectionChaptersEyebrow: string;
   sectionChaptersHeading: string;
   sectionCharactersEyebrow: string;
   sectionCharactersHeading: string;
-  sectionAuditEyebrow: string;
-  sectionAuditHeading: string;
-  sectionAuditIntro: string;
-  auditItems: {
-    title: string;
-    before: string;
-    after: string;
+  sectionEditionEyebrow: string;
+  sectionEditionHeading: string;
+  sectionEditionIntro: string;
+  editionHighlights: {
+    stat: string;
+    label: string;
+    description: string;
   }[];
-  originLabels: {
-    legacy: string;
-    new: string;
-  };
   dossierPageTitle: string;
   dossierPageSubtitle: string;
-  dossierAuditNoteHeading: string;
-  dossierAuditSummary: string;
+  dossierOverviewHeading: string;
+  dossierOverviewBody: string;
+  dossierStatLabels: {
+    chapters: string;
+    plates: string;
+    languages: string;
+    pages: string;
+  };
   colophonHeading: string;
   colophonSubtitle: string;
   colophonParagraphs: string[];
@@ -87,12 +86,15 @@ export interface UiLocale {
   modalHint: string;
   footerNote: string;
   backToTop: string;
-  dialogueHeading: string;
-  scriptureLabel: string;
-  revisionLabel: string;
-  langNativeName: string;
-  chapterWord: string;
+  supportEyebrow: string;
+  supportHeading: string;
+  supportBody: string;
+  supportChannelLabel: string;
+  supportContactLabel: string;
+  supportFootnote: string;
 }
+
+const { totalPages, chapterCount, illustrationCount, languageCount } = EDITION_STATS;
 
 export const UI_LOCALES: Record<Lang, UiLocale> = {
   ru: {
@@ -103,12 +105,12 @@ export const UI_LOCALES: Record<Lang, UiLocale> = {
     navRead: 'Читать книгу',
     navChapters: 'Главы',
     navCharacters: 'Герои',
-    navAudit: 'Ревизия',
+    navEdition: 'Об издании',
+    navSupport: 'Поддержать',
     exportPdf: 'Экспорт PDF',
-    heroEyebrow: 'Графический роман · Готическое барокко и киберпанк · 18 страниц',
+    heroEyebrow: `Графический роман · Готическое барокко и киберпанк · ${totalPages} страниц`,
     heroHeading: 'Евангелие Чёрных Котов',
-    heroLead:
-      'Переработанный и расширенный 12-главный цикл главных библейских историй с Папой Варежкой и Архимагом Тенью — от Сотворения мира до Вознесения, готовый к публикации в PDF на русском, английском и испанском языках.',
+    heroLead: `Полный ${chapterCount}-главный библейский цикл с Папой Варежкой и Архимагом Тенью — ${illustrationCount} иллюстраций в едином стиле от Сотворения мира до Вознесения, готовый к чтению на смартфоне и публикации в PDF на русском, английском и испанском языках.`,
     modeBook: 'Страница',
     modeSpread: 'Разворот',
     modeGrid: 'Все главы',
@@ -123,72 +125,76 @@ export const UI_LOCALES: Record<Lang, UiLocale> = {
       old: 'Книга I · Ветхий Завет',
       new: 'Книга II · Новый Завет',
     },
-    coverKicker: 'Иллюстрированный комикс-канон · Второе переработанное издание',
-    coverImprint: 'Скрипторий Обсидиановой Башни · RU / EN / ES',
+    bookShortLabels: {
+      prologue: 'Пролог',
+      old: 'Ветхий Завет',
+      new: 'Новый Завет',
+    },
+    coverKicker: 'Иллюстрированный графический роман · Полное издание',
+    coverImprint: `Скрипторий Обсидиановой Башни · ${EDITION_LINKS.channelDisplay}`,
     titleEpigraph:
       '«В начале была Тьма бархатного меха, и среди звёздных вихрей зажглись две пары глаз — изумрудные и янтарные».',
-    titlePrefaceHeading: 'Слово редактора издания',
-    titlePrefaceBody:
-      'Настоящее издание возникло после полной ревизии первоначальной 6-панельной галереи. Хронология сцен приведена к библейскому порядку, впечённые речевые пузыри с опечатками заменены чистой типографикой на трёх языках, а повествование дополнено восемью новыми растровыми иллюстрациями в едином готическом стиле.',
+    titlePrefaceHeading: 'Слово об издании',
+    titlePrefaceBody: `Настоящая книга объединяет полный хронологический цикл из ${chapterCount} глав Ветхого и Нового Завета с Прологом — ${illustrationCount} полноцветных иллюстраций в едином стиле готического барокко и киберпанка. Все реплики, подписи и цитаты бережно сверстаны на русском, английском и испанском языках и готовы к публикации в формате A4.`,
     titleEditionSpecs: [
       'Формат A4 (210 × 297 мм)',
-      '18 печатных полос',
-      '12 глав + Пролог',
+      `${totalPages} печатных полос`,
+      `${chapterCount} глав + Пролог`,
       'Локализация: RU · EN · ES',
     ],
     tocHeading: 'Содержание',
     tocSubtitle: 'Полный хронологический указатель глав',
-    tocPrologueLabel: 'Пролог',
-    tocBackMatter: 'Послесловие и выходные данные',
-    tocDossierTitle: 'Действующие лица и заметка ревизии',
+    tocBackMatter: 'Послесловие и поддержка',
+    tocDossierTitle: 'Действующие лица и состав книги',
     tocColophonTitle: 'Издательский колофон',
-    sectionChaptersEyebrow: 'Каталог полос',
+    tocSupportTitle: 'Поддержать автора и двух чёрных котов',
+    sectionChaptersEyebrow: 'Каталог глав',
     sectionChaptersHeading: 'Двенадцать библейских глав',
     sectionCharactersEyebrow: 'Dramatis Personae',
     sectionCharactersHeading: 'Два чёрных кота-магиста',
-    sectionAuditEyebrow: 'Ревизия истории v1 → v2',
-    sectionAuditHeading: 'Что было исправлено и расширено',
-    sectionAuditIntro:
-      'Аудит исходной версии выявил нарушение библейской хронологии, англоязычные дефекты внутри изображений и нехватку ключевых сюжетов. В полном издании устранены все узкие места и выстроена готовая к печати книга.',
-    auditItems: [
+    sectionEditionEyebrow: 'Состав полного издания',
+    sectionEditionHeading: 'Единый графический канон',
+    sectionEditionIntro: `Каждая полоса книги — от обложки и Пролога до финала и страницы благодарности — выдержана в одной живописной манере, с точной библейской хронологией и чистой типографикой на трёх языках.`,
+    editionHighlights: [
       {
-        title: 'Хронология и объём',
-        before: '6 разрозненных сцен в случайном порядке (от Тайной Вечери назад к Ною и Вавилону).',
-        after: '18-страничная книга: обложка, титул, оглавление, Пролог, 12 глав Ветхого и Нового Завета, колофон.',
+        stat: String(illustrationCount),
+        label: 'Единых иллюстраций',
+        description: 'Обложка, Пролог и все двенадцать глав отрисованы в цельном стиле готического барокко и киберпанка.',
       },
       {
-        title: 'Чистота диалогов и локализация',
-        before: 'Впечённые пустые пузыри (panel_3), нечитаемая абракадабра (panel_2) и только английский текст.',
-        after: '100% перевод на RU, EN и ES; чистые типографские облака перекрывают старые пузыри на panel_2 и panel_3, ошибочная «4» на panel_1 заменена меткой «П».',
+        stat: `${chapterCount}+1`,
+        label: 'Глав и Пролог',
+        description: 'Строгая хронология Писания: от Эдема, Ковчега и Синая до Рождества, Тайной вечери, Воскресения и Вознесения.',
       },
       {
-        title: 'Новые иллюстрации и типографика',
-        before: '6 квадратных панелей; шрифт Plus Jakarta Sans без поддержки кириллицы.',
-        after: '8 новых растровых иллюстраций без впечённого текста в едином стиле, шрифты Cormorant Garamond, Lora и Manrope с полной кириллицей и испанской диакритикой.',
+        stat: String(languageCount),
+        label: 'Полные локализации',
+        description: 'Равноправный перевод диалогов, подписей и цитат на русский, английский и испанский с поддержкой всех шрифтов.',
       },
     ],
-    originLabels: {
-      legacy: 'Реставрация v1',
-      new: 'Новая иллюстрация',
+    dossierPageTitle: 'Действующие лица',
+    dossierPageSubtitle: 'Канонические образы героев и состав полного издания',
+    dossierOverviewHeading: 'Об этом полном издании',
+    dossierOverviewBody: `Книга включает ${illustrationCount} полноцветных иллюстраций (обложка, Пролог и ${chapterCount} глав Ветхого и Нового Завета), выстроенных в последовательный библейский цикл. Завершают том колофон и страница поддержки автора с прямыми ссылками на канал и контакт.`,
+    dossierStatLabels: {
+      chapters: 'Глав + Пролог',
+      plates: 'Иллюстраций',
+      languages: 'Языка',
+      pages: 'Страниц A4',
     },
-    dossierPageTitle: 'Действующие лица и ревизия',
-    dossierPageSubtitle: 'Канонические образы героев и история переработки издания',
-    dossierAuditNoteHeading: 'Сводка ревизии второго издания',
-    dossierAuditSummary:
-      'Изначальная серия из шести панелей была реорганизована по хронологии Писания, дополнена обложкой, Эдемом, Неопалимой купиной, Давидом и Голиафом, Даниилом во рву львином, Ионой и китом, Рождеством и Воскресением. Оригинальные полосы сохранены в знак преемственности канона.',
     colophonHeading: 'Издательский колофон',
     colophonSubtitle: 'Выходные данные готового к публикации PDF-издания',
     colophonParagraphs: [
-      '«Евангелие Чёрных Котов. Полный библейский цикл» сверстано в формате A4 (210 × 297 мм) с учётом требований экранного чтения и офсетной печати. Два варианта оформления — «Обсидиан» и «Слоновая кость» — позволяют выпускать как коллекционную цифровую версию, так и светлую типографскую книгу.',
+      `«Евангелие Чёрных Котов. Полный библейский цикл» сверстано в формате A4 (210 × 297 мм) и включает ${totalPages} страниц для экранного чтения и офсетной печати. Два варианта оформления — «Обсидиан» и «Слоновая кость» — позволяют выпускать как коллекционную цифровую версию, так и светлую типографскую книгу.`,
       'Гарнитуры Cormorant Garamond, Lora и Manrope подобраны для гармоничного отображения кириллицы, латиницы и испанской диакритики во всех трёх равноправных локализациях издания.',
     ],
     colophonCredits: [
       { label: 'Название', value: 'Евангелие Чёрных Котов (Том I)' },
-      { label: 'Объём', value: '18 полос, формат A4 (210 × 297 мм)' },
-      { label: 'Стиль', value: 'Готическое барокко · Киберпанк · Витраж' },
+      { label: 'Объём', value: `${totalPages} полос, формат A4 (210 × 297 мм)` },
+      { label: 'Иллюстрации', value: `${illustrationCount} полноцветных работ (единый стиль)` },
       { label: 'Шрифты', value: 'Cormorant Garamond · Lora · Manrope' },
       { label: 'Локализации', value: 'Русский (RU) · English (EN) · Español (ES)' },
-      { label: 'Выпуск', value: 'Скрипторий Обсидиановой Башни · 2026' },
+      { label: 'Канал', value: EDITION_LINKS.channelDisplay },
     ],
     colophonSeal: 'FINIS · ПОЛНЫЙ ЦИКЛ ЗАВЕРШЁН',
     openPageBtn: 'Открыть главу',
@@ -197,11 +203,11 @@ export const UI_LOCALES: Record<Lang, UiLocale> = {
     modalLangLabel: 'Язык локализации',
     modalThemeLabel: 'Бумага и оформление',
     modalScopeLabel: 'Объём PDF',
-    modalScopeFull: 'Вся книга (18 страниц)',
+    modalScopeFull: `Вся книга (${totalPages} страниц)`,
     modalScopeChapter: 'Только текущая страница / глава',
-    modalQualityLabel: 'Качество рендера',
-    modalQualityStandard: '1.5× — Экран и планшет',
-    modalQualityPrint: '2× — Публикация и печать',
+    modalQualityLabel: 'Качество издания',
+    modalQualityStandard: 'Стандарт (Экран)',
+    modalQualityPrint: 'Высокое (Печать)',
     modalDownloadBtn: 'Скачать PDF',
     modalPrintBtn: 'Печать / Векторный PDF',
     modalGenerating: 'Верстаем PDF-издание…',
@@ -210,13 +216,15 @@ export const UI_LOCALES: Record<Lang, UiLocale> = {
     modalClose: 'Закрыть',
     modalError: 'Не удалось собрать PDF. Попробуйте режим печати или меньшее качество.',
     modalHint: 'Для типографской печати в светлом стиле выберите бумагу «Слоновая кость».',
-    footerNote: 'Евангелие Чёрных Котов · Полное трёхъязычное издание (RU · EN · ES)',
+    footerNote: `Евангелие Чёрных Котов · ${totalPages} стр. · RU / EN / ES`,
     backToTop: 'Наверх',
-    dialogueHeading: 'Диалог полосы',
-    scriptureLabel: 'Стих-эпиграф',
-    revisionLabel: 'Примечание ревизии',
-    langNativeName: 'Русский',
-    chapterWord: 'Глава',
+    supportEyebrow: 'Слово благодарности',
+    supportHeading: 'Поддержать автора и двух чёрных котов',
+    supportBody:
+      'Если вам понравился этот комикс, вы можете поддержать автора, пожертвовав ему любую сумму — она пойдёт на улучшение условий существования и вкусняшки для двух чёрных котов, ставших прообразами этого комикса.',
+    supportChannelLabel: 'Канал Церкви Котов',
+    supportContactLabel: 'Связаться с автором',
+    supportFootnote: 'Спасибо за внимание к нашему изданию. Мяу и благословение обоих хвостатых.',
   },
   en: {
     brandTitle: 'Gospel of the Black Cats',
@@ -226,12 +234,12 @@ export const UI_LOCALES: Record<Lang, UiLocale> = {
     navRead: 'Read Book',
     navChapters: 'Chapters',
     navCharacters: 'Characters',
-    navAudit: 'Revision',
+    navEdition: 'Edition',
+    navSupport: 'Support',
     exportPdf: 'Export PDF',
-    heroEyebrow: 'Graphic Novel · Gothic Baroque Cyberpunk · 18 Pages',
+    heroEyebrow: `Graphic Novel · Gothic Baroque Cyberpunk · ${totalPages} Pages`,
     heroHeading: 'The Gospel of the Black Cats',
-    heroLead:
-      'A revised and expanded twelve-chapter comic cycle following Pope Mittens and Archmage Shadow from Creation to Ascension—typeset and ready for PDF publication in Russian, English, and Spanish.',
+    heroLead: `A complete ${chapterCount}-chapter biblical comic cycle starring Pope Mittens and Archmage Shadow—${illustrationCount} unified gothic illustrations from Creation to Ascension, crafted for mobile reading and A4 PDF publication in Russian, English, and Spanish.`,
     modeBook: 'Single Page',
     modeSpread: 'Spread',
     modeGrid: 'All Chapters',
@@ -246,72 +254,77 @@ export const UI_LOCALES: Record<Lang, UiLocale> = {
       old: 'Book I · The Old Testament',
       new: 'Book II · The New Testament',
     },
-    coverKicker: 'Illustrated Comic Canon · Second Revised Edition',
-    coverImprint: 'Scriptorium of the Obsidian Spire · RU / EN / ES',
+    bookShortLabels: {
+      prologue: 'Prologue',
+      old: 'Old Testament',
+      new: 'New Testament',
+    },
+    coverKicker: 'Illustrated Graphic Novel · Complete Edition',
+    coverImprint: `Scriptorium of the Obsidian Spire · ${EDITION_LINKS.channelDisplay}`,
     titleEpigraph:
       '“In the beginning was the velvet dark, and amid swirling stars two pairs of eyes shone forth—emerald and amber.”',
-    titlePrefaceHeading: 'Editorial Foreword',
-    titlePrefaceBody:
-      'This volume grew out of a complete editorial audit of the original six-panel gallery. Narrative chronology has been restored to biblical order, legacy speech bubbles carrying artifacts are cleanly replaced with localized typography, and the cycle is expanded with eight new raster illustrations matching one unified gothic style.',
+    titlePrefaceHeading: 'About This Edition',
+    titlePrefaceBody: `This volume presents a complete chronological cycle of ${chapterCount} Old and New Testament chapters plus a Prologue—${illustrationCount} full-color illustrations rendered in one cohesive gothic baroque cyberpunk style. Every dialogue, caption, and verse citation is typeset natively in Russian, English, and Spanish for A4 publication.`,
     titleEditionSpecs: [
       'A4 Format (210 × 297 mm)',
-      '18 Typeset Pages',
-      '12 Chapters + Prologue',
+      `${totalPages} Typeset Pages`,
+      `${chapterCount} Chapters + Prologue`,
       'Languages: RU · EN · ES',
     ],
     tocHeading: 'Table of Contents',
     tocSubtitle: 'Complete chronological chapter index',
-    tocPrologueLabel: 'Prologue',
-    tocBackMatter: 'Back Matter & Colophon',
-    tocDossierTitle: 'Dramatis Personae & Revision Audit',
+    tocBackMatter: 'Back Matter & Support',
+    tocDossierTitle: 'Dramatis Personae & Edition Overview',
     tocColophonTitle: 'Publisher’s Colophon',
-    sectionChaptersEyebrow: 'Plate Index',
+    tocSupportTitle: 'Support the Author & Two Black Cats',
+    sectionChaptersEyebrow: 'Chapter Index',
     sectionChaptersHeading: 'Twelve Biblical Chapters',
     sectionCharactersEyebrow: 'Dramatis Personae',
     sectionCharactersHeading: 'The Two Black Magic Cats',
-    sectionAuditEyebrow: 'Story Revision v1 → v2',
-    sectionAuditHeading: 'What Was Audited and Expanded',
-    sectionAuditIntro:
-      'The revision of the initial six-panel app revealed inverted biblical chronology, baked-in text artifacts, missing canonical episodes, and single-language typography. This edition resolves every issue for publication.',
-    auditItems: [
+    sectionEditionEyebrow: 'Inside the Complete Edition',
+    sectionEditionHeading: 'A Unified Graphic Canon',
+    sectionEditionIntro:
+      'Every page—from cover and Prologue through the finale and support leaf—shares one cohesive visual language, chronological biblical structure, and balanced trilingual typography.',
+    editionHighlights: [
       {
-        title: 'Chronology & Scope',
-        before: '6 isolated plates jumping out of order (Last Supper backward to Noah and Babel).',
-        after: '18-page graphic novel: cover, title leaf, table of contents, Prologue, 12 ordered chapters, and colophon.',
+        stat: String(illustrationCount),
+        label: 'Unified Illustrations',
+        description: 'Cover, Prologue, and all twelve chapters rendered in one gothic baroque cyberpunk comic style.',
       },
       {
-        title: 'Dialogue Cleanliness & Localization',
-        before: 'Empty baked-in bubbles (panel_3), garbled AI lettering (panel_2), and English-only captions.',
-        after: 'Full RU/EN/ES translation; crisp localized speech bubbles mask legacy bubbles on panel_2 and panel_3, and a clean Prologue emblem covers the stray “4” on panel_1.',
+        stat: `${chapterCount}+1`,
+        label: 'Chapters & Prologue',
+        description: 'Chronological arc from Eden, Noah’s Ark, and Sinai through the Nativity, Last Supper, Resurrection, and Ascension.',
       },
       {
-        title: 'Artwork & Multilingual Fonts',
-        before: '6 square plates and Plus Jakarta Sans lacking Cyrillic glyph support.',
-        after: '8 new text-free raster illustrations in one unified art style, plus Cormorant Garamond, Lora, and Manrope covering Cyrillic, Latin, and Spanish diacritics.',
+        stat: String(languageCount),
+        label: 'Complete Localizations',
+        description: 'Native Russian, English, and Spanish lettering, narration, and verse quotes with full Cyrillic and diacritic support.',
       },
     ],
-    originLabels: {
-      legacy: 'Restored v1 Plate',
-      new: 'New Illustration',
+    dossierPageTitle: 'Dramatis Personae',
+    dossierPageSubtitle: 'Canonical hero dossiers and complete edition summary',
+    dossierOverviewHeading: 'About This Volume',
+    dossierOverviewBody: `This volume brings together ${illustrationCount} full-color illustrations (cover, Prologue, and ${chapterCount} Old and New Testament chapters) in seamless chronological order, closing with a publisher’s colophon and a clickable author support page.`,
+    dossierStatLabels: {
+      chapters: 'Chapters + Prologue',
+      plates: 'Illustrations',
+      languages: 'Languages',
+      pages: 'A4 Pages',
     },
-    dossierPageTitle: 'Dramatis Personae & Revision',
-    dossierPageSubtitle: 'Canonical hero dossiers and second-edition audit notes',
-    dossierAuditNoteHeading: 'Second Edition Audit Summary',
-    dossierAuditSummary:
-      'The original six plates were placed in biblical chronological sequence and enriched with a portrait cover, Eden, the Burning Bush, David & Goliath, Daniel in the Lions’ Den, Jonah & the Whale, the Nativity, and the Resurrection. All original plates remain intact to preserve canon continuity.',
     colophonHeading: 'Publisher’s Colophon',
     colophonSubtitle: 'Production specifications for the publication-ready PDF',
     colophonParagraphs: [
-      '“Gospel of the Black Cats: The Complete Biblical Cycle” is laid out in standard A4 portrait (210 × 297 mm) for both digital reading and physical binding. Dual paper palettes—Obsidian Folio and Archival Ivory—support collector screens and ink-conscious offset printing alike.',
+      `“Gospel of the Black Cats: The Complete Biblical Cycle” is laid out in standard A4 portrait (210 × 297 mm) across ${totalPages} pages for both digital reading and physical binding. Dual paper palettes—Obsidian and Archival Ivory—support collector screens and ink-conscious offset printing alike.`,
       'Typography combines Cormorant Garamond, Lora, and Manrope to ensure balanced kerning and crisp rendering across Russian Cyrillic, English Latin, and Spanish accented orthography.',
     ],
     colophonCredits: [
       { label: 'Title', value: 'Gospel of the Black Cats (Vol. I)' },
-      { label: 'Extent', value: '18 Pages, A4 (210 × 297 mm)' },
-      { label: 'Visual Style', value: 'Gothic Baroque · Cyberpunk · Stained Glass' },
+      { label: 'Extent', value: `${totalPages} Pages, A4 (210 × 297 mm)` },
+      { label: 'Artwork', value: `${illustrationCount} Full-Color Unified Plates` },
       { label: 'Typefaces', value: 'Cormorant Garamond · Lora · Manrope' },
       { label: 'Editions', value: 'Russian (RU) · English (EN) · Spanish (ES)' },
-      { label: 'Imprint', value: 'Scriptorium of the Obsidian Spire · 2026' },
+      { label: 'Channel', value: EDITION_LINKS.channelDisplay },
     ],
     colophonSeal: 'FINIS · THE CYCLE IS COMPLETE',
     openPageBtn: 'Open Chapter',
@@ -320,11 +333,11 @@ export const UI_LOCALES: Record<Lang, UiLocale> = {
     modalLangLabel: 'Edition Language',
     modalThemeLabel: 'Paper & Finish',
     modalScopeLabel: 'PDF Scope',
-    modalScopeFull: 'Complete Book (18 pages)',
+    modalScopeFull: `Complete Book (${totalPages} pages)`,
     modalScopeChapter: 'Current Page / Chapter Only',
-    modalQualityLabel: 'Render Resolution',
-    modalQualityStandard: '1.5× — Web & Tablet',
-    modalQualityPrint: '2× — Publication Print',
+    modalQualityLabel: 'Edition Quality',
+    modalQualityStandard: 'Standard (Screen)',
+    modalQualityPrint: 'High (Print)',
     modalDownloadBtn: 'Download PDF',
     modalPrintBtn: 'Print / Vector PDF',
     modalGenerating: 'Typesetting PDF edition…',
@@ -333,13 +346,15 @@ export const UI_LOCALES: Record<Lang, UiLocale> = {
     modalClose: 'Close',
     modalError: 'PDF generation failed. Try Print / Vector PDF or lower resolution.',
     modalHint: 'Select “Archival Ivory” for ink-friendly home or offset book printing.',
-    footerNote: 'Gospel of the Black Cats · Complete Trilingual Edition (RU · EN · ES)',
+    footerNote: `Gospel of the Black Cats · ${totalPages} Pages · RU / EN / ES`,
     backToTop: 'Back to Top',
-    dialogueHeading: 'Panel Dialogue',
-    scriptureLabel: 'Illuminated Verse',
-    revisionLabel: 'Revision Note',
-    langNativeName: 'English',
-    chapterWord: 'Chapter',
+    supportEyebrow: 'Afterword & Support',
+    supportHeading: 'Support the Author & Two Black Cats',
+    supportBody:
+      'If you enjoyed this comic, you can support the author by donating any amount—every contribution goes toward better living conditions and treats for the two black cats who inspired this comic.',
+    supportChannelLabel: 'Church of Cats Channel',
+    supportContactLabel: 'Author Contact',
+    supportFootnote: 'Thank you for reading our illustrated chronicle. Purrs and blessings from both black cats.',
   },
   es: {
     brandTitle: 'Gospel of the Black Cats',
@@ -349,12 +364,12 @@ export const UI_LOCALES: Record<Lang, UiLocale> = {
     navRead: 'Leer libro',
     navChapters: 'Capítulos',
     navCharacters: 'Héroes',
-    navAudit: 'Revisión',
+    navEdition: 'La edición',
+    navSupport: 'Apoyar',
     exportPdf: 'Exportar PDF',
-    heroEyebrow: 'Novela gráfica · Barroco gótico cyberpunk · 18 páginas',
+    heroEyebrow: `Novela gráfica · Barroco gótico cyberpunk · ${totalPages} páginas`,
     heroHeading: 'Evangelio de los Gatos Negros',
-    heroLead:
-      'Ciclo revisado y ampliado de doce capítulos con los grandes relatos bíblicos protagonizados por el Papa Manoplas y el Archimago Sombra, listo para publicar en PDF en ruso, inglés y español.',
+    heroLead: `Ciclo bíblico completo de ${chapterCount} capítulos con el Papa Manoplas y el Archimago Sombra: ${illustrationCount} ilustraciones en un estilo gótico unificado, optimizado para móvil y listo para publicar en PDF en ruso, inglés y español.`,
     modeBook: 'Página',
     modeSpread: 'Doble página',
     modeGrid: 'Capítulos',
@@ -369,72 +384,77 @@ export const UI_LOCALES: Record<Lang, UiLocale> = {
       old: 'Libro I · Antiguo Testamento',
       new: 'Libro II · Nuevo Testamento',
     },
-    coverKicker: 'Canon ilustrado de cómic · Segunda edición revisada',
-    coverImprint: 'Scriptorium de la Aguja de Obsidiana · RU / EN / ES',
+    bookShortLabels: {
+      prologue: 'Prólogo',
+      old: 'Antiguo Testamento',
+      new: 'Nuevo Testamento',
+    },
+    coverKicker: 'Novela gráfica ilustrada · Edición completa',
+    coverImprint: `Scriptorium de la Aguja de Obsidiana · ${EDITION_LINKS.channelDisplay}`,
     titleEpigraph:
       '«En el principio era la oscuridad de terciopelo, y entre estrellas giratorias brillaron dos pares de ojos: esmeralda y ámbar».',
-    titlePrefaceHeading: 'Nota editorial',
-    titlePrefaceBody:
-      'Este volumen nace tras una revisión integral de la galería original de seis láminas. Se ha restaurado la cronología bíblica, los bocadillos con errores se han sustituido por rotulación limpia en tres idiomas y la obra se amplía con ocho ilustraciones rasterizadas nuevas en un estilo gótico unificado.',
+    titlePrefaceHeading: 'Sobre esta edición',
+    titlePrefaceBody: `Este volumen reúne el ciclo cronológico completo de ${chapterCount} capítulos del Antiguo y Nuevo Testamento junto con el Prólogo: ${illustrationCount} ilustraciones a todo color en un único estilo barroco gótico cyberpunk. Cada diálogo, leyenda y cita está maquetado en ruso, inglés y español para publicación en A4.`,
     titleEditionSpecs: [
       'Formato A4 (210 × 297 mm)',
-      '18 páginas maquetadas',
-      '12 capítulos + Prólogo',
+      `${totalPages} páginas maquetadas`,
+      `${chapterCount} capítulos + Prólogo`,
       'Idiomas: RU · EN · ES',
     ],
     tocHeading: 'Índice',
     tocSubtitle: 'Guía cronológica completa de capítulos',
-    tocPrologueLabel: 'Prólogo',
-    tocBackMatter: 'Apéndices y colofón',
-    tocDossierTitle: 'Dramatis Personae y nota de revisión',
+    tocBackMatter: 'Apéndices y apoyo',
+    tocDossierTitle: 'Dramatis Personae y resumen del volumen',
     tocColophonTitle: 'Colofón editorial',
-    sectionChaptersEyebrow: 'Catálogo de láminas',
+    tocSupportTitle: 'Apoya al autor y a los dos gatos negros',
+    sectionChaptersEyebrow: 'Catálogo de capítulos',
     sectionChaptersHeading: 'Doce capítulos bíblicos',
     sectionCharactersEyebrow: 'Dramatis Personae',
     sectionCharactersHeading: 'Los dos gatos negros arcanos',
-    sectionAuditEyebrow: 'Revisión de la obra v1 → v2',
-    sectionAuditHeading: 'Qué se corrigió y amplió',
-    sectionAuditIntro:
-      'La auditoría de la versión inicial detectó cronología bíblica alterada, texto incrustado con fallos, episodios esenciales ausentes y una sola lengua. Esta edición resuelve cada punto para su publicación.',
-    auditItems: [
+    sectionEditionEyebrow: 'Contenido del volumen',
+    sectionEditionHeading: 'Un canon gráfico unificado',
+    sectionEditionIntro:
+      'Cada página —desde la portada y el Prólogo hasta el final y la nota de apoyo— comparte una estética cohesiva, orden bíblico cronológico y tipografía trilingüe impecable.',
+    editionHighlights: [
       {
-        title: 'Cronología y extensión',
-        before: '6 escenas sueltas fuera de orden (de la Última Cena hacia atrás a Noé y Babel).',
-        after: 'Novela gráfica de 18 páginas: portada, portadilla, índice, Prólogo, 12 capítulos ordenados y colofón.',
+        stat: String(illustrationCount),
+        label: 'Ilustraciones unificadas',
+        description: 'Portada, Prólogo y los doce capítulos dibujados en un solo estilo de cómic gótico barroco cyberpunk.',
       },
       {
-        title: 'Diálogos limpios y localización',
-        before: 'Bocadillos vacíos (panel_3), texto ilegible (panel_2) y únicamente idioma inglés.',
-        after: 'Traducción íntegra a RU, EN y ES; nuevos bocadillos cubren los defectos de panel_2 y panel_3, y el emblema «P» sustituye el «4» erróneo en panel_1.',
+        stat: `${chapterCount}+1`,
+        label: 'Capítulos y Prólogo',
+        description: 'Recorrido cronológico desde el Edén, el Arca y el Sinaí hasta la Natividad, la Última Cena, la Resurrección y la Ascensión.',
       },
       {
-        title: 'Nuevas láminas y tipografía',
-        before: '6 paneles cuadrados y fuente Plus Jakarta Sans sin soporte cirílico.',
-        after: '8 ilustraciones rasterizadas nuevas sin texto incrustado en un estilo unificado, y fuentes Cormorant Garamond, Lora y Manrope con cirílico y tildes españolas.',
+        stat: String(languageCount),
+        label: 'Idiomas completos',
+        description: 'Diálogos, narración y citas bíblicas traducidos al ruso, inglés y español con soporte completo de fuentes.',
       },
     ],
-    originLabels: {
-      legacy: 'Lámina v1 restaurada',
-      new: 'Ilustración nueva',
+    dossierPageTitle: 'Dramatis Personae',
+    dossierPageSubtitle: 'Fichas canónicas y resumen de la edición completa',
+    dossierOverviewHeading: 'Sobre este volumen',
+    dossierOverviewBody: `Este volumen reúne ${illustrationCount} ilustraciones a todo color (portada, Prólogo y ${chapterCount} capítulos del Antiguo y Nuevo Testamento) en orden cronológico, y culmina con el colofón editorial y la página interactiva de apoyo al autor.`,
+    dossierStatLabels: {
+      chapters: 'Capítulos + Prólogo',
+      plates: 'Ilustraciones',
+      languages: 'Idiomas',
+      pages: 'Páginas A4',
     },
-    dossierPageTitle: 'Personajes y revisión',
-    dossierPageSubtitle: 'Fichas canónicas y resumen de la segunda edición',
-    dossierAuditNoteHeading: 'Resumen de la auditoría v2',
-    dossierAuditSummary:
-      'Las seis láminas originales se reordenaron según la cronología sagrada y se completaron con portada, Edén, la Zarza Ardiente, David y Goliat, Daniel en el foso de los leones, Jonás y la ballena, la Natividad y la Resurrección.',
     colophonHeading: 'Colofón editorial',
     colophonSubtitle: 'Especificaciones técnicas del PDF listo para publicación',
     colophonParagraphs: [
-      '«Evangelio de los Gatos Negros: Ciclo bíblico completo» está maquetado en formato A4 vertical (210 × 297 mm) para lectura digital y encuadernación. Las paletas «Obsidiana» y «Marfil editorial» sirven tanto para edición de coleccionista como para impresión en papel.',
+      `«Evangelio de los Gatos Negros: Ciclo bíblico completo» está maquetado en formato A4 vertical (210 × 297 mm) a lo largo de ${totalPages} páginas para lectura digital y encuadernación. Las paletas «Obsidiana» y «Marfil editorial» sirven tanto para edición de coleccionista como para impresión en papel.`,
       'Las tipografías Cormorant Garamond, Lora y Manrope garantizan un ritmo clásico impecable en ruso cirílico, inglés y español acentuado.',
     ],
     colophonCredits: [
       { label: 'Título', value: 'Evangelio de los Gatos Negros (Vol. I)' },
-      { label: 'Extensión', value: '18 páginas, A4 (210 × 297 mm)' },
-      { label: 'Estilo visual', value: 'Barroco gótico · Cyberpunk · Vitral' },
+      { label: 'Extensión', value: `${totalPages} páginas, A4 (210 × 297 mm)` },
+      { label: 'Ilustraciones', value: `${illustrationCount} láminas unificadas a color` },
       { label: 'Tipografías', value: 'Cormorant Garamond · Lora · Manrope' },
       { label: 'Idiomas', value: 'Ruso (RU) · Inglés (EN) · Español (ES)' },
-      { label: 'Sello', value: 'Scriptorium de la Aguja de Obsidiana · 2026' },
+      { label: 'Canal', value: EDITION_LINKS.channelDisplay },
     ],
     colophonSeal: 'FINIS · EL CICLO HA CULMINADO',
     openPageBtn: 'Abrir capítulo',
@@ -443,11 +463,11 @@ export const UI_LOCALES: Record<Lang, UiLocale> = {
     modalLangLabel: 'Idioma de la edición',
     modalThemeLabel: 'Papel y acabado',
     modalScopeLabel: 'Alcance del PDF',
-    modalScopeFull: 'Libro completo (18 páginas)',
+    modalScopeFull: `Libro completo (${totalPages} páginas)`,
     modalScopeChapter: 'Solo la página / capítulo actual',
-    modalQualityLabel: 'Resolución de salida',
-    modalQualityStandard: '1.5× — Pantalla y tableta',
-    modalQualityPrint: '2× — Impresión editorial',
+    modalQualityLabel: 'Calidad de edición',
+    modalQualityStandard: 'Estándar (Pantalla)',
+    modalQualityPrint: 'Alta (Impresión)',
     modalDownloadBtn: 'Descargar PDF',
     modalPrintBtn: 'Imprimir / PDF vectorial',
     modalGenerating: 'Maquetando edición PDF…',
@@ -456,13 +476,15 @@ export const UI_LOCALES: Record<Lang, UiLocale> = {
     modalClose: 'Cerrar',
     modalError: 'No se pudo generar el PDF. Prueba Imprimir / PDF vectorial o menor resolución.',
     modalHint: 'Elige «Marfil editorial» para ahorrar tinta en impresión física.',
-    footerNote: 'Evangelio de los Gatos Negros · Edición trilingüe completa (RU · EN · ES)',
+    footerNote: `Evangelio de los Gatos Negros · ${totalPages} págs. · RU / EN / ES`,
     backToTop: 'Volver arriba',
-    dialogueHeading: 'Diálogo de la lámina',
-    scriptureLabel: 'Cita iluminada',
-    revisionLabel: 'Nota de revisión',
-    langNativeName: 'Español',
-    chapterWord: 'Capítulo',
+    supportEyebrow: 'Nota de gratitud',
+    supportHeading: 'Apoya al autor y a los dos gatos negros',
+    supportBody:
+      'Si te gustó este cómic, puedes apoyar al autor donando cualquier cantidad: todo se destinará a mejorar las condiciones de vida y las golosinas de los dos gatos negros que inspiraron esta obra.',
+    supportChannelLabel: 'Canal Church of Cats',
+    supportContactLabel: 'Contacto del autor',
+    supportFootnote: 'Gracias por leer nuestra crónica ilustrada. Ronroneos y bendiciones de ambos gatos negros.',
   },
 };
 

@@ -7,7 +7,6 @@ export const CHAPTERS: ChapterEntry[] = [
     book: 'prologue',
     chapterNumber: 0,
     roman: 'P',
-    pageNumber: 4,
     title: {
       ru: 'Тайная башня и обсидиановый котёл',
       en: 'The Secret Tower & Obsidian Cauldron',
@@ -71,12 +70,6 @@ export const CHAPTERS: ChapterEntry[] = [
       es: '«Todo tiene su tiempo, y todo lo que se quiere bajo la bóveda estrellada tiene su hora».',
     },
     sfxLabel: { ru: 'ВЖУХ · РУНЫ!', en: 'FWOOSH · RUNES!', es: '¡ZAS · RUNAS!' },
-    originTag: 'legacy',
-    revisionNote: {
-      ru: 'Перенесена в Пролог; ошибочный впечённый номер «4» в верхнем углу перекрыт знаком «П».',
-      en: 'Assigned as Prologue; stray baked-in corner numeral “4” is covered by a clean Prologue crest.',
-      es: 'Ubicada como Prólogo; el «4» erróneo en la esquina superior queda cubierto con el emblema «P».',
-    },
     cornerPatch: {
       label: { ru: 'П', en: 'P', es: 'P' },
       leftPct: 2.2,
@@ -91,7 +84,6 @@ export const CHAPTERS: ChapterEntry[] = [
     book: 'old',
     chapterNumber: 1,
     roman: 'I',
-    pageNumber: 5,
     title: {
       ru: 'Сотворение света и сад Эдема',
       en: 'Creation & the Garden of Eden',
@@ -154,12 +146,6 @@ export const CHAPTERS: ChapterEntry[] = [
       en: '“And God said, Let there be light: and there was light—and beside it, two silent shadows.”',
       es: '«Y dijo Dios: Sea la luz; y fue la luz, y junto a ella reposaron dos sombras serenas».',
     },
-    originTag: 'new',
-    revisionNote: {
-      ru: 'Новая чистая иллюстрация 4:3 без текста, открывающая Ветхий Завет.',
-      en: 'Newly generated text-free 4:3 artwork opening the Old Testament arc.',
-      es: 'Nueva ilustración 4:3 sin texto que inaugura el Antiguo Testamento.',
-    },
   },
   {
     id: 'noahs-ark',
@@ -167,7 +153,6 @@ export const CHAPTERS: ChapterEntry[] = [
     book: 'old',
     chapterNumber: 2,
     roman: 'II',
-    pageNumber: 6,
     title: {
       ru: 'Ноев ковчег и звёздная радуга',
       en: 'The Ark Under the Starry Rainbow',
@@ -230,12 +215,6 @@ export const CHAPTERS: ChapterEntry[] = [
       en: '“I do set my bow in the cloud, and it shall be for a token of a covenant.”',
       es: '«Mi arco he puesto en las nubes, el cual será por señal del pacto».',
     },
-    originTag: 'legacy',
-    revisionNote: {
-      ru: 'Оригинальная панель №4 переставлена на законное хронологическое место (Бытие).',
-      en: 'Original panel 4 restored to its rightful Genesis position.',
-      es: 'La lámina original 4 se reubica en su lugar cronológico correcto (Génesis).',
-    },
   },
   {
     id: 'babel',
@@ -243,7 +222,6 @@ export const CHAPTERS: ChapterEntry[] = [
     book: 'old',
     chapterNumber: 3,
     roman: 'III',
-    pageNumber: 7,
     title: {
       ru: 'Кибер-зиккурат Вавилона',
       en: 'The Cyber-Ziggurat of Babel',
@@ -307,12 +285,6 @@ export const CHAPTERS: ChapterEntry[] = [
       es: '«Por esto fue llamado el nombre de ella Babel, porque allí confundió Dios el lenguaje de toda la tierra».',
     },
     sfxLabel: { ru: 'ГРОХОТ · ХАОС!', en: 'KRAKOOM · CHAOS!', es: '¡TRUENO · CAOS!' },
-    originTag: 'legacy',
-    revisionNote: {
-      ru: 'Оригинальная панель №5 встроена сразу после Потопа в согласии с Книгой Бытия.',
-      en: 'Original panel 5 sequenced directly after Noah’s Ark.',
-      es: 'La lámina original 5 se sitúa justo tras el Diluvio.',
-    },
   },
   {
     id: 'burning-bush',
@@ -320,7 +292,6 @@ export const CHAPTERS: ChapterEntry[] = [
     book: 'old',
     chapterNumber: 4,
     roman: 'IV',
-    pageNumber: 8,
     title: {
       ru: 'Неопалимая купина и Скрижали',
       en: 'The Burning Bush & Sacred Tablets',
@@ -383,12 +354,6 @@ export const CHAPTERS: ChapterEntry[] = [
       en: '“The bush burned with fire, and the bush was not consumed.”',
       es: '«La zarza ardía en fuego, y la zarza no se consumía».',
     },
-    originTag: 'new',
-    revisionNote: {
-      ru: 'Новая растровая иллюстрация 4:3 в едином готическом стиле, заменившая прежнюю векторную гравюру.',
-      en: 'New text-free 4:3 raster illustration replacing the earlier vector plate for unified book style.',
-      es: 'Nueva ilustración rasterizada 4:3 sin texto que sustituye el grabado vectorial previo para unificar el estilo.',
-    },
   },
   {
     id: 'red-sea',
@@ -396,7 +361,6 @@ export const CHAPTERS: ChapterEntry[] = [
     book: 'old',
     chapterNumber: 5,
     roman: 'V',
-    pageNumber: 9,
     title: {
       ru: 'Разделение Чермного моря молока',
       en: 'Parting the Red Sea of Milk',
@@ -459,12 +423,6 @@ export const CHAPTERS: ChapterEntry[] = [
       en: '“Stretch out thine hand over the sea, and divide it into crystal-white arches.”',
       es: '«Extiende tu vara sobre el mar y divídelo en altas murallas de espuma blanca».',
     },
-    originTag: 'legacy',
-    revisionNote: {
-      ru: 'Пустые впечённые речевые пузыри на panel_3.png перекрыты чистыми локализованными репликами (RU / EN / ES).',
-      en: 'Legacy blank speech bubbles on panel_3.png are cleanly filled with localized lettering (RU / EN / ES).',
-      es: 'Los bocadillos vacíos originales en panel_3.png quedan cubiertos con diálogo localizado (RU / EN / ES).',
-    },
     overlayBubbles: [
       {
         id: 'redsea-shadow',
@@ -502,7 +460,6 @@ export const CHAPTERS: ChapterEntry[] = [
     book: 'old',
     chapterNumber: 6,
     roman: 'VI',
-    pageNumber: 10,
     title: {
       ru: 'Давид и кибер-Голиаф',
       en: 'David & the Bronze Automaton',
@@ -565,12 +522,6 @@ export const CHAPTERS: ChapterEntry[] = [
       en: '“Thou comest to me with a sword and spear; I come with a sling and steadfast heart.”',
       es: '«Tú vienes a mí con espada y lanza; mas yo vengo con una honda y corazón firme».',
     },
-    originTag: 'new',
-    revisionNote: {
-      ru: 'Новая чистая иллюстрация 4:3, добавляющая ключевой эпизод царской эпохи.',
-      en: 'Newly generated text-free 4:3 illustration expanding the Old Testament arc.',
-      es: 'Nueva ilustración 4:3 sin texto que amplía el arco del Antiguo Testamento.',
-    },
   },
   {
     id: 'daniels-den',
@@ -578,7 +529,6 @@ export const CHAPTERS: ChapterEntry[] = [
     book: 'old',
     chapterNumber: 7,
     roman: 'VII',
-    pageNumber: 11,
     title: {
       ru: 'Даниил во рву львином',
       en: 'Daniel in the Lions’ Den',
@@ -641,12 +591,6 @@ export const CHAPTERS: ChapterEntry[] = [
       en: '“My God hath sent his angel, and hath shut the lions’ mouths, that they have not hurt me.”',
       es: '«Mi Dios envió su ángel, el cual cerró la boca de los leones, para que no me hiciesen daño».',
     },
-    originTag: 'new',
-    revisionNote: {
-      ru: 'Новая растровая иллюстрация 4:3 в едином готическом стиле, заменившая прежнюю векторную гравюру.',
-      en: 'New text-free 4:3 raster illustration replacing the earlier vector plate for unified book style.',
-      es: 'Nueva ilustración rasterizada 4:3 sin texto que sustituye el grabado vectorial previo para unificar el estilo.',
-    },
   },
   {
     id: 'jonah-whale',
@@ -654,7 +598,6 @@ export const CHAPTERS: ChapterEntry[] = [
     book: 'old',
     chapterNumber: 8,
     roman: 'VIII',
-    pageNumber: 12,
     title: {
       ru: 'Иона и кибер-левиафан',
       en: 'Jonah & the Cathedral Leviathan',
@@ -717,12 +660,6 @@ export const CHAPTERS: ChapterEntry[] = [
       en: '“Out of the belly of the deep cried I, and thou heardest my voice.”',
       es: '«Desde el seno del abismo clamé, y mi voz oíste».',
     },
-    originTag: 'new',
-    revisionNote: {
-      ru: 'Новая чистая иллюстрация 4:3, завершающая Ветхий Завет перед Рождеством.',
-      en: 'Newly generated text-free 4:3 artwork closing the Old Testament.',
-      es: 'Nueva ilustración 4:3 sin texto que culmina el Antiguo Testamento.',
-    },
   },
   {
     id: 'nativity',
@@ -730,7 +667,6 @@ export const CHAPTERS: ChapterEntry[] = [
     book: 'new',
     chapterNumber: 9,
     roman: 'IX',
-    pageNumber: 13,
     title: {
       ru: 'Вифлеемская звезда (Рождество)',
       en: 'The Star of Nativity',
@@ -793,12 +729,6 @@ export const CHAPTERS: ChapterEntry[] = [
       en: '“Glory to God in the highest, and on earth peace and gentle goodwill.”',
       es: '«Gloria a Dios en las alturas, y en la tierra paz y buena voluntad».',
     },
-    originTag: 'new',
-    revisionNote: {
-      ru: 'Новая чистая иллюстрация 4:3, открывающая Книгу II (Новый Завет).',
-      en: 'Newly generated text-free 4:3 artwork opening Book II (New Testament).',
-      es: 'Nueva ilustración 4:3 sin texto que inaugura el Libro II (Nuevo Testamento).',
-    },
   },
   {
     id: 'last-supper',
@@ -806,7 +736,6 @@ export const CHAPTERS: ChapterEntry[] = [
     book: 'new',
     chapterNumber: 10,
     roman: 'X',
-    pageNumber: 14,
     title: {
       ru: 'Тайная вечеря двенадцати пород',
       en: 'The Last Supper of Twelve Breeds',
@@ -869,12 +798,6 @@ export const CHAPTERS: ChapterEntry[] = [
       en: '“Verily, one among the twelve purrs loudest beside the porcelain plate.”',
       es: '«De cierto os digo que uno de los doce ronronea más fuerte junto al plato de porcelana».',
     },
-    originTag: 'legacy',
-    revisionNote: {
-      ru: 'Оба впечённых пузыря с абракадаброй на panel_2.png полностью перекрыты чистыми локализованными репликами (RU / EN / ES).',
-      en: 'Both garbled baked-in bubbles on panel_2.png are cleanly replaced with localized typography (RU / EN / ES).',
-      es: 'Ambos bocadillos con texto ilegible en panel_2.png quedan sustituidos por diálogo limpio (RU / EN / ES).',
-    },
     overlayBubbles: [
       {
         id: 'supper-left',
@@ -912,7 +835,6 @@ export const CHAPTERS: ChapterEntry[] = [
     book: 'new',
     chapterNumber: 11,
     roman: 'XI',
-    pageNumber: 15,
     title: {
       ru: 'Рассвет у пустой гробницы',
       en: 'Dawn at the Empty Tomb',
@@ -975,12 +897,6 @@ export const CHAPTERS: ChapterEntry[] = [
       en: '“He is not here: for he is risen, as he said. Behold the golden dawn.”',
       es: '«No está aquí, pues ha resucitado, como dijo. Contemplad la luz del alba».',
     },
-    originTag: 'new',
-    revisionNote: {
-      ru: 'Новая чистая иллюстрация 4:3, связывающая Тайную вечерю с финальным Вознесением.',
-      en: 'Newly generated text-free 4:3 artwork bridging the Last Supper and Ascension.',
-      es: 'Nueva ilustración 4:3 sin texto que enlaza la Última Cena con la Ascensión.',
-    },
   },
   {
     id: 'ascension',
@@ -988,7 +904,6 @@ export const CHAPTERS: ChapterEntry[] = [
     book: 'new',
     chapterNumber: 12,
     roman: 'XII',
-    pageNumber: 16,
     title: {
       ru: 'Вознесение в неоновый рай',
       en: 'Ascension to Neon Heaven',
@@ -1050,12 +965,6 @@ export const CHAPTERS: ChapterEntry[] = [
       ru: '«И город не имеет нужды ни в солнце, ни в луне: слава его освещает все своды».',
       en: '“And the city had no need of the sun, neither of the moon, to shine in it.”',
       es: '«La ciudad no tiene necesidad de sol ni de luna que brillen en ella».',
-    },
-    originTag: 'legacy',
-    revisionNote: {
-      ru: 'Оригинальная панель №6 служит грандиозным финалом двенадцатой главы.',
-      en: 'Original panel 6 preserved as the grand finale of Chapter XII.',
-      es: 'La lámina original 6 corona el gran final del capítulo XII.',
     },
   },
 ];

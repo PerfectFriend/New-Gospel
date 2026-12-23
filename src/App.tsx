@@ -4,98 +4,106 @@ import {
   ChevronLeft,
   ChevronRight,
   Columns2,
-  FileDown,
   LayoutGrid,
   Moon,
   Sun,
 } from 'lucide-react';
-import { toJpeg } from 'html-to-image';
-import { jsPDF } from 'jspdf';
-import type { Lang, PaperTheme } from './data/types';
-import { CHAPTERS } from './data/chapters';
-import { CHARACTER_DOSSIERS, LANG_LABELS, UI_LOCALES, t } from './data/locales';
-import { BookPageView, buildBookPages } from './components/BookPageView';
+import {
+  EDITION_LINKS,
+  SUPPORTED_LANGS,
+  VOLUME_IDS,
+  formatPageNumber,
+} from './data/edition';
+import { LANG_LABELS, t } from './data/locales';
+import { VOLUME_BUNDLES, VOLUME_SWITCHER_LABELS } from './data/volumes';
+import type { Lang, PaperTheme, VolumeId } from './data/types';
+import { AppHeader } from './components/AppHeader';
+import { ChapterGrid } from './components/ChapterGrid';
 import { ExportPdfModal, type ExportScope } from './components/ExportPdfModal';
 import { PdfExportStage } from './components/PdfExportStage';
+import { ResponsiveBookPage } from './components/ScaledBookPage';
+import { SupportSection } from './components/SupportSection';
+import { exportComicToPdf } from './utils/pdfExport';
 
 type ReaderMode = 'single' | 'spread' | 'grid';
 
-const STORAGE_LANG_KEY = 'gobc_lang';
-const STORAGE_THEME_KEY = 'gobc_paper_theme';
+const STORAGE_KEYS = {
+  lang: 'gobc_lang',
+  theme: 'gobc_paper_theme',
+  volume: 'gobc_active_volume',
+  pagePrefix: 'gobc_page_index_',
+} as const;
 
-function loadInitialLang(): Lang {
+function readStorage<T extends string>(key: string, fallback: T, allowed?: readonly string[]): T {
   try {
-    const saved = window.localStorage.getItem(STORAGE_LANG_KEY);
-    if (saved === 'ru' || saved === 'en' || saved === 'es') return saved;
+    const val = window.localStorage.getItem(key);
+    if (val && (!allowed || allowed.includes(val))) return val as T;
   } catch {
     // Ignore storage access errors
   }
-  return 'ru';
+  return fallback;
 }
 
-function loadInitialTheme(): PaperTheme {
+function readVolumePageIndex(volumeId: VolumeId): number {
+  const maxPages = VOLUME_BUNDLES[volumeId].config.pages.length;
   try {
-    const saved = window.localStorage.getItem(STORAGE_THEME_KEY);
-    if (saved === 'dark' || saved === 'ivory') return saved;
+    const raw = window.localStorage.getItem(`${STORAGE_KEYS.pagePrefix}${volumeId}`);
+    const parsed = raw !== null ? Number.parseInt(raw, 10) : 0;
+    if (Number.isInteger(parsed) && parsed >= 0 && parsed < maxPages) {
+      return parsed;
+    }
   } catch {
     // Ignore storage access errors
   }
-  return 'dark';
-}
-
-function waitForImages(container: HTMLElement): Promise<void> {
-  const images = Array.from(container.querySelectorAll('img'));
-  return Promise.all(
-    images.map(
-      (img) =>
-        new Promise<void>((resolve) => {
-          if (img.complete && img.naturalWidth > 0) {
-            resolve();
-            return;
-          }
-          const done = () => {
-            img.removeEventListener('load', done);
-            img.removeEventListener('error', done);
-            resolve();
-          };
-          img.addEventListener('load', done);
-          img.addEventListener('error', done);
-        })
-    )
-  ).then(() => undefined);
+  return 0;
 }
 
 export default function App() {
-  const [lang, setLang] = useState<Lang>(loadInitialLang);
-  const [paperTheme, setPaperTheme] = useState<PaperTheme>(loadInitialTheme);
+  const [volumeId, setVolumeId] = useState<VolumeId>(() =>
+    readStorage<VolumeId>(STORAGE_KEYS.volume, 'catocalypse', VOLUME_IDS)
+  );
+  const [lang, setLang] = useState<Lang>(() =>
+    readStorage<Lang>(STORAGE_KEYS.lang, 'ru', SUPPORTED_LANGS)
+  );
+  const [paperTheme, setPaperTheme] = useState<PaperTheme>(() =>
+    readStorage<PaperTheme>(STORAGE_KEYS.theme, 'dark', ['dark', 'ivory'])
+  );
   const [readerMode, setReaderMode] = useState<ReaderMode>('single');
-  const [activePageIndex, setActivePageIndex] = useState<number>(0);
+  const [activePageIndex, setActivePageIndex] = useState<number>(() =>
+    readVolumePageIndex(readStorage<VolumeId>(STORAGE_KEYS.volume, 'catocalypse', VOLUME_IDS))
+  );
 
-  // PDF Studio state
+  const bundle = VOLUME_BUNDLES[volumeId];
+  const { config, uiLocales, dossiers } = bundle;
+  const bookPages = config.pages;
+  const numberedChapters = config.numberedChapters;
+  const ui = uiLocales[lang];
+
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [exportProgress, setExportProgress] = useState<{ current: number; total: number } | null>(null);
   const [exportStatus, setExportStatus] = useState<'idle' | 'success' | 'error'>('idle');
   const [stageConfig, setStageConfig] = useState<{
+    volumeId: VolumeId;
     lang: Lang;
     theme: PaperTheme;
     scope: ExportScope;
     pageNumber: number;
   }>({
+    volumeId,
     lang,
     theme: paperTheme,
     scope: 'full',
-    pageNumber: 1,
+    pageNumber: bookPages[activePageIndex]?.pageNumber ?? 1,
   });
 
   const exportStageRef = useRef<HTMLDivElement>(null);
-  const pages = useMemo(() => buildBookPages(), []);
-  const ui = UI_LOCALES[lang];
+  const touchStartXRef = useRef<number | null>(null);
 
   useEffect(() => {
     document.documentElement.lang = lang;
     try {
-      window.localStorage.setItem(STORAGE_LANG_KEY, lang);
+      window.localStorage.setItem(STORAGE_KEYS.lang, lang);
     } catch {
       // Ignore storage access errors
     }
@@ -103,29 +111,51 @@ export default function App() {
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(STORAGE_THEME_KEY, paperTheme);
+      window.localStorage.setItem(STORAGE_KEYS.theme, paperTheme);
     } catch {
       // Ignore storage access errors
     }
   }, [paperTheme]);
 
-  // Keep PDF stage synced when modal is closed
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.volume, volumeId);
+    } catch {
+      // Ignore storage access errors
+    }
+  }, [volumeId]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(`${STORAGE_KEYS.pagePrefix}${volumeId}`, String(activePageIndex));
+    } catch {
+      // Ignore storage access errors
+    }
+  }, [volumeId, activePageIndex]);
+
   useEffect(() => {
     if (!isExporting) {
       setStageConfig((prev) => ({
         ...prev,
+        volumeId,
         lang,
         theme: paperTheme,
-        pageNumber: pages[activePageIndex]?.pageNumber ?? 1,
+        pageNumber: bookPages[activePageIndex]?.pageNumber ?? 1,
       }));
     }
-  }, [lang, paperTheme, activePageIndex, pages, isExporting]);
+  }, [volumeId, lang, paperTheme, activePageIndex, bookPages, isExporting]);
+
+  const handleSelectVolume = (nextVolume: VolumeId) => {
+    if (nextVolume === volumeId) return;
+    setVolumeId(nextVolume);
+    setActivePageIndex(readVolumePageIndex(nextVolume));
+    setExportStatus('idle');
+  };
 
   const handlePrev = useCallback(() => {
     setActivePageIndex((prev) => {
       if (readerMode === 'spread') {
-        if (prev === 0) return 0;
-        if (prev === 1) return 0;
+        if (prev <= 1) return 0;
         return Math.max(0, prev - 2);
       }
       return Math.max(0, prev - 1);
@@ -136,29 +166,43 @@ export default function App() {
     setActivePageIndex((prev) => {
       if (readerMode === 'spread') {
         if (prev === 0) return 1;
-        return Math.min(pages.length - 1, prev + 2);
+        return Math.min(bookPages.length - 1, prev + 2);
       }
-      return Math.min(pages.length - 1, prev + 1);
+      return Math.min(bookPages.length - 1, prev + 1);
     });
-  }, [readerMode, pages.length]);
+  }, [readerMode, bookPages.length]);
 
-  // Keyboard navigation in reader modes
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (isExportModalOpen) return;
       if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
-      if (event.key === 'ArrowRight') {
-        handleNext();
-      } else if (event.key === 'ArrowLeft') {
-        handlePrev();
-      }
+      if (event.key === 'ArrowRight') handleNext();
+      else if (event.key === 'ArrowLeft') handlePrev();
+      else if (event.key === 'Home') setActivePageIndex(0);
+      else if (event.key === 'End') setActivePageIndex(bookPages.length - 1);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleNext, handlePrev, isExportModalOpen]);
+  }, [handleNext, handlePrev, isExportModalOpen, bookPages.length]);
+
+  const handleTouchStart = (event: React.TouchEvent<HTMLDivElement>) => {
+    touchStartXRef.current = event.changedTouches[0]?.clientX ?? null;
+  };
+
+  const handleTouchEnd = (event: React.TouchEvent<HTMLDivElement>) => {
+    const startX = touchStartXRef.current;
+    touchStartXRef.current = null;
+    if (startX === null) return;
+    const endX = event.changedTouches[0]?.clientX;
+    if (endX === undefined) return;
+    const deltaX = endX - startX;
+    if (Math.abs(deltaX) < 55) return;
+    if (deltaX < 0) handleNext();
+    else handlePrev();
+  };
 
   const jumpToPageNumber = (pageNumber: number) => {
-    const idx = pages.findIndex((p) => p.pageNumber === pageNumber);
+    const idx = bookPages.findIndex((p) => p.pageNumber === pageNumber);
     if (idx >= 0) {
       setActivePageIndex(idx);
       setReaderMode((prev) => (prev === 'grid' ? 'single' : prev));
@@ -167,12 +211,13 @@ export default function App() {
   };
 
   const stagePages = useMemo(() => {
+    const pages = VOLUME_BUNDLES[stageConfig.volumeId].config.pages;
     if (stageConfig.scope === 'current') {
       const target = pages.find((p) => p.pageNumber === stageConfig.pageNumber);
       return target ? [target] : [pages[0]];
     }
     return pages;
-  }, [pages, stageConfig.scope, stageConfig.pageNumber]);
+  }, [stageConfig.volumeId, stageConfig.scope, stageConfig.pageNumber]);
 
   const handleStartPdfExport = async (opts: {
     lang: Lang;
@@ -180,10 +225,11 @@ export default function App() {
     scope: ExportScope;
     pixelRatio: number;
   }) => {
-    const currentPageNum = pages[activePageIndex]?.pageNumber ?? 1;
+    const currentPageNum = bookPages[activePageIndex]?.pageNumber ?? 1;
     setExportStatus('idle');
     setIsExporting(true);
     setStageConfig({
+      volumeId,
       lang: opts.lang,
       theme: opts.theme,
       scope: opts.scope,
@@ -191,56 +237,19 @@ export default function App() {
     });
 
     try {
-      // Allow React to mount the target lang/theme pages inside the off-screen stage
-      await new Promise((resolve) => setTimeout(resolve, 260));
-      if (document.fonts && document.fonts.ready) {
-        await document.fonts.ready;
-      }
-
       const stageEl = exportStageRef.current;
       if (!stageEl) throw new Error('Export stage unavailable');
-      await waitForImages(stageEl);
-
-      // Extra animation frames so SVG/webfonts settle crisply
-      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-
-      const pageNodes = Array.from(stageEl.querySelectorAll<HTMLElement>('[data-pdf-page]'));
-      if (pageNodes.length === 0) throw new Error('No pages rendered');
-
-      setExportProgress({ current: 0, total: pageNodes.length });
-
-      const pdf = new jsPDF({
-        orientation: 'portrait',
-        unit: 'mm',
-        format: 'a4',
-        compress: true,
-      });
-
-      const pageWidthMm = 210;
-      const pageHeightMm = 297;
-
-      for (let i = 0; i < pageNodes.length; i += 1) {
-        const node = pageNodes[i];
-        const dataUrl = await toJpeg(node, {
-          quality: 0.92,
-          pixelRatio: opts.pixelRatio,
-          cacheBust: false,
-          backgroundColor: opts.theme === 'dark' ? '#0D0D12' : '#FBF8F1',
-        });
-
-        if (i > 0) {
-          pdf.addPage('a4', 'portrait');
-        }
-        pdf.addImage(dataUrl, 'JPEG', 0, 0, pageWidthMm, pageHeightMm, undefined, 'FAST');
-        setExportProgress({ current: i + 1, total: pageNodes.length });
-      }
-
       const suffix =
-        opts.scope === 'current'
-          ? `p${String(currentPageNum).padStart(2, '0')}`
-          : 'complete';
-      const fileName = `Gospel-of-the-Black-Cats-${opts.lang.toUpperCase()}-${opts.theme}-${suffix}.pdf`;
-      pdf.save(fileName);
+        opts.scope === 'current' ? `p${formatPageNumber(currentPageNum)}` : 'complete';
+      await exportComicToPdf({
+        stageEl,
+        lang: opts.lang,
+        theme: opts.theme,
+        pixelRatio: opts.pixelRatio,
+        suffix,
+        filePrefix: config.pdfPrefix,
+        onProgress: (current, total) => setExportProgress({ current, total }),
+      });
       setExportStatus('success');
     } catch {
       setExportStatus('error');
@@ -250,107 +259,105 @@ export default function App() {
   };
 
   const handlePrintVector = (opts: { lang: Lang; theme: PaperTheme; scope: ExportScope }) => {
-    const currentPageNum = pages[activePageIndex]?.pageNumber ?? 1;
+    const currentPageNum = bookPages[activePageIndex]?.pageNumber ?? 1;
     setStageConfig({
+      volumeId,
       lang: opts.lang,
       theme: opts.theme,
       scope: opts.scope,
       pageNumber: currentPageNum,
     });
     setIsExportModalOpen(false);
-    setTimeout(() => {
-      window.print();
-    }, 320);
+    setTimeout(() => window.print(), 320);
   };
 
-  // Compute current spread pair (cover alone on page 1, then facing pairs 2-3, 4-5, ...)
   const spreadPages = useMemo(() => {
-    if (activePageIndex === 0) return [pages[0]];
+    if (activePageIndex === 0) return [bookPages[0]];
     const leftIdx = activePageIndex % 2 === 1 ? activePageIndex : activePageIndex - 1;
     const rightIdx = leftIdx + 1;
-    return rightIdx < pages.length ? [pages[leftIdx], pages[rightIdx]] : [pages[leftIdx]];
-  }, [activePageIndex, pages]);
+    return rightIdx < bookPages.length ? [bookPages[leftIdx], bookPages[rightIdx]] : [bookPages[leftIdx]];
+  }, [activePageIndex, bookPages]);
 
-  const currentPage = pages[activePageIndex];
+  const currentPage = bookPages[Math.min(activePageIndex, bookPages.length - 1)];
 
   return (
-    <div className="min-h-screen bg-[#08080A] text-[#F4F0E6] flex flex-col">
-      {/* Main Interactive UI (hidden during native browser print) */}
+    <div className="min-h-screen bg-[#08080A] text-[#F4F0E6] flex flex-col overflow-x-hidden">
       <div className="no-print flex-1 flex flex-col">
-        {/* Three-Zone Top Bar */}
-        <header className="sticky top-0 z-40 bg-[#08080A]/92 backdrop-blur-md border-b border-white/10">
-          <div className="max-w-7xl mx-auto px-5 sm:px-6 py-4 flex items-center justify-between gap-8">
-            <a
-              href="#top"
-              className="font-display text-xl md:text-2xl font-bold tracking-tight text-[#F4F0E6] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4A843] rounded-sm"
-            >
-              {ui.brandTitle}
-            </a>
-
-            <nav
-              aria-label="Primary navigation"
-              className="hidden md:flex items-center gap-7 text-sm font-medium text-[#A8A29E]"
-            >
-              <a href="#reader" className="hover:text-[#F4F0E6] transition-colors whitespace-nowrap shrink-0">
-                {ui.navRead}
-              </a>
-              <a href="#chapters" className="hover:text-[#F4F0E6] transition-colors whitespace-nowrap shrink-0">
-                {ui.navChapters}
-              </a>
-              <a href="#characters" className="hover:text-[#F4F0E6] transition-colors whitespace-nowrap shrink-0">
-                {ui.navCharacters}
-              </a>
-              <a href="#audit" className="hover:text-[#F4F0E6] transition-colors whitespace-nowrap shrink-0">
-                {ui.navAudit}
-              </a>
-            </nav>
-
-            <button
-              type="button"
-              onClick={() => {
-                setExportStatus('idle');
-                setExportProgress(null);
-                setIsExportModalOpen(true);
-              }}
-              className="inline-flex items-center gap-2 px-4 py-2 text-xs md:text-sm font-bold rounded-lg bg-[#D4A843] text-[#08080A] hover:bg-[#E2B95A] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4A843] focus-visible:ring-offset-2 focus-visible:ring-offset-[#08080A]"
-            >
-              <FileDown className="w-4 h-4" />
-              {ui.exportPdf}
-            </button>
-          </div>
-        </header>
+        <AppHeader
+          ui={ui}
+          onOpenExport={() => {
+            setExportStatus('idle');
+            setExportProgress(null);
+            setIsExportModalOpen(true);
+          }}
+        />
 
         <main id="top" className="flex-1">
-          {/* Editorial Intro & Reader Controls */}
-          <section className="max-w-7xl mx-auto px-5 sm:px-6 pt-10 pb-8 border-b border-white/10">
-            <div className="flex flex-col gap-7">
-              <div className="max-w-3xl space-y-3">
-                <p className="text-xs font-medium text-[#D4A843] tracking-wide">
+          {/* Editorial Intro, Volume Switcher & Reader Controls */}
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 sm:pt-9 pb-6 sm:pb-8 border-b border-white/10">
+            <div className="flex flex-col gap-5 sm:gap-6">
+              {/* Volume Switcher */}
+              <div
+                role="tablist"
+                aria-label="Volumes"
+                className="grid grid-cols-2 gap-2.5 sm:max-w-xl"
+              >
+                {VOLUME_IDS.map((vid) => {
+                  const active = vid === volumeId;
+                  const meta = VOLUME_SWITCHER_LABELS[vid];
+                  return (
+                    <button
+                      key={vid}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => handleSelectVolume(vid)}
+                      className={`text-left px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-lg border transition-colors ${
+                        active
+                          ? 'bg-[#171510] border-[#D4A843] text-[#F4F0E6]'
+                          : 'bg-[#111116] border-white/10 text-[#A8A29E] hover:border-white/25 hover:text-[#F4F0E6]'
+                      }`}
+                    >
+                      <span
+                        className={`block font-display text-[17px] sm:text-xl font-bold leading-tight ${
+                          active ? 'text-[#D4A843]' : ''
+                        }`}
+                      >
+                        {t(meta.short, lang)}
+                      </span>
+                      <span className="block text-[11px] sm:text-xs text-[#A8A29E] truncate mt-0.5">
+                        {t(meta.sub, lang)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="max-w-3xl space-y-2.5 sm:space-y-3">
+                <p className="text-[11px] sm:text-xs font-medium text-[#D4A843] tracking-wide">
                   {ui.heroEyebrow}
                 </p>
-                <h1 className="font-display text-4xl sm:text-5xl lg:text-[56px] font-bold tracking-tight text-[#F4F0E6] leading-[1.04]">
+                <h1 className="font-display text-[34px] min-[400px]:text-[38px] sm:text-5xl lg:text-[56px] font-bold tracking-tight text-[#F4F0E6] leading-[1.06]">
                   {ui.heroHeading}
                 </h1>
-                <p className="text-[15px] leading-relaxed text-[#C4BEB2] max-w-2xl">
+                <p className="text-[14px] sm:text-[15px] leading-relaxed text-[#C4BEB2] max-w-2xl">
                   {ui.heroLead}
                 </p>
               </div>
 
-              {/* Toolbar below header: Language (RU/EN/ES), Paper Finish, Reader Layout */}
-              <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
-                <div className="flex flex-wrap items-center gap-3">
-                  {/* Trilingual Switcher */}
+              <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-3 pt-1">
+                <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
                   <div
                     role="group"
                     aria-label={ui.modalLangLabel}
                     className="inline-flex items-center p-1 rounded-lg bg-[#121218] border border-white/10"
                   >
-                    {(['ru', 'en', 'es'] as Lang[]).map((code) => (
+                    {SUPPORTED_LANGS.map((code) => (
                       <button
                         key={code}
                         type="button"
                         onClick={() => setLang(code)}
-                        className={`px-3 py-1.5 text-xs font-bold rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                        className={`min-h-[36px] px-3 py-1.5 text-xs font-bold rounded-md transition-colors whitespace-nowrap shrink-0 ${
                           lang === code
                             ? 'bg-[#D4A843] text-[#08080A]'
                             : 'text-[#A8A29E] hover:text-[#F4F0E6]'
@@ -361,16 +368,15 @@ export default function App() {
                     ))}
                   </div>
 
-                  {/* Paper Finish Switcher */}
                   <div
                     role="group"
                     aria-label={ui.modalThemeLabel}
-                    className="inline-flex items-center p-1 rounded-lg bg-[#121218] border border-white/10"
+                    className="inline-flex items-center p-1 rounded-lg bg-[#121218] border border-white/10 flex-1 sm:flex-initial"
                   >
                     <button
                       type="button"
                       onClick={() => setPaperTheme('dark')}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                      className={`flex-1 sm:flex-initial min-h-[36px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
                         paperTheme === 'dark'
                           ? 'bg-[#262530] text-[#F4F0E6]'
                           : 'text-[#A8A29E] hover:text-[#F4F0E6]'
@@ -382,7 +388,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => setPaperTheme('ivory')}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                      className={`flex-1 sm:flex-initial min-h-[36px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
                         paperTheme === 'ivory'
                           ? 'bg-[#FBF8F1] text-[#1C1917]'
                           : 'text-[#A8A29E] hover:text-[#F4F0E6]'
@@ -394,16 +400,15 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* View Modes */}
                 <div
                   role="group"
                   aria-label="Reader view mode"
-                  className="inline-flex items-center p-1 rounded-lg bg-[#121218] border border-white/10"
+                  className="inline-flex items-center p-1 rounded-lg bg-[#121218] border border-white/10 w-full sm:w-auto"
                 >
                   <button
                     type="button"
                     onClick={() => setReaderMode('single')}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                    className={`flex-1 sm:flex-initial min-h-[36px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
                       readerMode === 'single'
                         ? 'bg-[#F4F0E6] text-[#08080A]'
                         : 'text-[#A8A29E] hover:text-[#F4F0E6]'
@@ -415,7 +420,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setReaderMode('spread')}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                    className={`hidden sm:inline-flex min-h-[36px] items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
                       readerMode === 'spread'
                         ? 'bg-[#F4F0E6] text-[#08080A]'
                         : 'text-[#A8A29E] hover:text-[#F4F0E6]'
@@ -427,7 +432,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setReaderMode('grid')}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                    className={`flex-1 sm:flex-initial min-h-[36px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
                       readerMode === 'grid'
                         ? 'bg-[#F4F0E6] text-[#08080A]'
                         : 'text-[#A8A29E] hover:text-[#F4F0E6]'
@@ -442,71 +447,23 @@ export default function App() {
           </section>
 
           {/* Interactive Comic Book Reader */}
-          <section id="reader" className="max-w-7xl mx-auto px-5 sm:px-6 py-10 sm:py-12">
+          <section id="reader" className="max-w-7xl mx-auto px-4 sm:px-6 py-7 sm:py-12">
             {readerMode === 'grid' ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
-                {CHAPTERS.map((chapter) => (
-                  <article key={chapter.id} className="group flex flex-col">
-                    <button
-                      type="button"
-                      onClick={() => jumpToPageNumber(chapter.pageNumber)}
-                      className="relative w-full aspect-[4/3] overflow-hidden rounded-lg border border-white/12 bg-[#111116] hover:border-[#D4A843]/75 transition-colors text-left"
-                    >
-                      <img
-                        src={chapter.imageSrc}
-                        alt={t(chapter.alt, lang)}
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
-                      />
-                      {chapter.cornerPatch && (
-                        <div
-                          style={{
-                            left: `${chapter.cornerPatch.leftPct}%`,
-                            top: `${chapter.cornerPatch.topPct}%`,
-                            width: `${chapter.cornerPatch.widthPct}%`,
-                            height: `${chapter.cornerPatch.heightPct}%`,
-                          }}
-                          className="absolute flex items-center justify-center bg-[#F6F0E1] border-2 border-[#09090B] text-[#09090B] font-display font-bold text-sm leading-none"
-                        >
-                          {t(chapter.cornerPatch.label, lang)}
-                        </div>
-                      )}
-                    </button>
-
-                    <div className="pt-3.5 space-y-1.5">
-                      <div className="flex items-center justify-between gap-2 text-xs text-[#A8A29E]">
-                        <span className="text-[#D4A843] font-semibold">
-                          {chapter.roman}. {t(chapter.bibleRef, lang)}
-                        </span>
-                        <span className="tabular-nums">p. {String(chapter.pageNumber).padStart(2, '0')}</span>
-                      </div>
-                      <h3 className="font-display text-2xl font-semibold text-[#F4F0E6] leading-snug">
-                        <button
-                          type="button"
-                          onClick={() => jumpToPageNumber(chapter.pageNumber)}
-                          className="text-left hover:text-[#D4A843] transition-colors"
-                        >
-                          {t(chapter.title, lang)}
-                        </button>
-                      </h3>
-                      <p className="text-xs text-[#A8A29E]">{ui.originLabels[chapter.originTag]}</p>
-                      <p className="text-sm text-[#B8B2A6] line-clamp-2 leading-relaxed">
-                        {t(chapter.narration, lang)}
-                      </p>
-                    </div>
-                  </article>
-                ))}
-              </div>
+              <ChapterGrid
+                chapters={numberedChapters}
+                lang={lang}
+                ui={ui}
+                onSelectPage={jumpToPageNumber}
+              />
             ) : (
-              <div className="space-y-6">
-                {/* Page Controls Bar */}
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                  <div className="flex items-center gap-3">
+              <div className="space-y-5 sm:space-y-6">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                  <div className="grid grid-cols-2 sm:flex items-center gap-2.5 sm:gap-3">
                     <button
                       type="button"
                       onClick={handlePrev}
                       disabled={activePageIndex === 0}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-white/15 text-xs font-semibold text-[#F4F0E6] hover:border-[#D4A843] hover:text-[#D4A843] disabled:opacity-35 disabled:pointer-events-none transition-colors"
+                      className="min-h-[42px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg border border-white/15 text-xs sm:text-sm font-semibold text-[#F4F0E6] hover:border-[#D4A843] hover:text-[#D4A843] disabled:opacity-35 disabled:pointer-events-none transition-colors"
                     >
                       <ChevronLeft className="w-4 h-4" />
                       {ui.prevPage}
@@ -514,16 +471,16 @@ export default function App() {
                     <button
                       type="button"
                       onClick={handleNext}
-                      disabled={activePageIndex >= pages.length - 1}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#D4A843] text-[#08080A] text-xs font-bold hover:bg-[#E2B95A] disabled:opacity-35 disabled:pointer-events-none transition-colors"
+                      disabled={activePageIndex >= bookPages.length - 1}
+                      className="min-h-[42px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#D4A843] text-[#08080A] text-xs sm:text-sm font-bold hover:bg-[#E2B95A] disabled:opacity-35 disabled:pointer-events-none transition-colors"
                     >
                       {ui.nextPage}
                       <ChevronRight className="w-4 h-4" />
                     </button>
                   </div>
 
-                  <p className="text-xs font-medium text-[#C4BEB2] tabular-nums">
-                    {String(currentPage.pageNumber).padStart(2, '0')} {ui.pageOf} {pages.length}
+                  <p className="text-xs sm:text-sm font-medium text-[#C4BEB2] tabular-nums text-center sm:text-right">
+                    {formatPageNumber(currentPage.pageNumber)} {ui.pageOf} {bookPages.length}
                     {currentPage.kind === 'chapter' && (
                       <>
                         {' · '}
@@ -532,46 +489,81 @@ export default function App() {
                         </span>
                       </>
                     )}
+                    {currentPage.kind === 'support' && (
+                      <>
+                        {' · '}
+                        <span className="text-[#D4A843]">{ui.navSupport}</span>
+                      </>
+                    )}
                   </p>
                 </div>
 
-                {/* Live A4 Book Page or Two-Page Spread */}
-                {readerMode === 'single' ? (
-                  <div className="max-w-[740px] mx-auto">
-                    <BookPageView
-                      page={currentPage}
-                      lang={lang}
-                      theme={paperTheme}
-                      onJumpToPage={jumpToPageNumber}
-                    />
-                  </div>
-                ) : (
-                  <div
-                    className={`grid gap-5 mx-auto ${
-                      spreadPages.length === 1
-                        ? 'max-w-[700px] grid-cols-1'
-                        : 'max-w-[1380px] grid-cols-1 lg:grid-cols-2'
-                    }`}
-                  >
-                    {spreadPages.map((p) => (
-                      <BookPageView
-                        key={`spread-${p.pageNumber}`}
-                        page={p}
+                <div onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
+                  {readerMode === 'single' ? (
+                    <div className="max-w-[740px] mx-auto">
+                      <ResponsiveBookPage
+                        page={currentPage}
+                        volumeId={volumeId}
                         lang={lang}
                         theme={paperTheme}
                         onJumpToPage={jumpToPageNumber}
                       />
-                    ))}
-                  </div>
-                )}
+                    </div>
+                  ) : (
+                    <div
+                      className={`grid gap-5 mx-auto ${
+                        spreadPages.length === 1
+                          ? 'max-w-[700px] grid-cols-1'
+                          : 'max-w-[1380px] grid-cols-1 lg:grid-cols-2'
+                      }`}
+                    >
+                      {spreadPages.map((p) => (
+                        <ResponsiveBookPage
+                          key={`spread-${volumeId}-${p.pageNumber}`}
+                          page={p}
+                          volumeId={volumeId}
+                          lang={lang}
+                          theme={paperTheme}
+                          onJumpToPage={jumpToPageNumber}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
 
-                {/* Compact Page Index Strip (1..18) */}
+                <div className="grid grid-cols-2 gap-2.5 sm:hidden pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handlePrev();
+                      document.getElementById('reader')?.scrollIntoView({ behavior: 'smooth' });
+                    }}
+                    disabled={activePageIndex === 0}
+                    className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg border border-white/15 text-xs font-semibold text-[#F4F0E6] disabled:opacity-35 disabled:pointer-events-none"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                    {ui.prevPage}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleNext();
+                      document.getElementById('reader')?.scrollIntoView({ behavior: 'smooth' });
+                    }}
+                    disabled={activePageIndex >= bookPages.length - 1}
+                    className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#D4A843] text-[#08080A] text-xs font-bold disabled:opacity-35 disabled:pointer-events-none"
+                  >
+                    {ui.nextPage}
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+
                 <div className="pt-2">
                   <p className="text-[11px] uppercase tracking-[0.16em] text-[#A8A29E] mb-2.5">
                     {ui.jumpLabel}
                   </p>
-                  <div className="grid grid-cols-9 sm:grid-cols-18 gap-1.5">
-                    {pages.map((p, idx) => {
+                  <div className="grid grid-cols-5 min-[420px]:grid-cols-7 sm:grid-cols-10 lg:grid-cols-[repeat(19,minmax(0,1fr))] gap-1.5">
+                    {bookPages.map((p, idx) => {
                       const isActive =
                         readerMode === 'spread'
                           ? spreadPages.some((sp) => sp.pageNumber === p.pageNumber)
@@ -581,13 +573,13 @@ export default function App() {
                           key={p.pageNumber}
                           type="button"
                           onClick={() => setActivePageIndex(idx)}
-                          className={`py-2 text-[11px] font-bold rounded-md tabular-nums transition-colors ${
+                          className={`min-h-[38px] py-2 text-[11px] font-bold rounded-md tabular-nums transition-colors ${
                             isActive
                               ? 'bg-[#D4A843] text-[#08080A]'
                               : 'bg-[#121218] text-[#A8A29E] border border-white/8 hover:text-[#F4F0E6] hover:border-[#D4A843]/50'
                           }`}
                         >
-                          {String(p.pageNumber).padStart(2, '0')}
+                          {formatPageNumber(p.pageNumber)}
                         </button>
                       );
                     })}
@@ -599,7 +591,7 @@ export default function App() {
 
           {/* Complete Chronological Chapter Index */}
           <section id="chapters" className="border-t border-white/10 bg-[#0C0C10]">
-            <div className="max-w-7xl mx-auto px-5 sm:px-6 py-16 space-y-8">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-6 sm:space-y-8">
               <div className="max-w-2xl space-y-2">
                 <p className="text-xs font-semibold text-[#D4A843]">{ui.sectionChaptersEyebrow}</p>
                 <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight">
@@ -608,25 +600,25 @@ export default function App() {
               </div>
 
               <div className="divide-y divide-white/10 border-t border-b border-white/10">
-                {CHAPTERS.map((ch) => (
+                {numberedChapters.map((ch) => (
                   <div
                     key={ch.id}
-                    className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3"
                   >
-                    <div className="flex items-baseline gap-4 min-w-0">
-                      <span className="font-display font-bold text-lg text-[#D4A843] w-8 shrink-0 tabular-nums">
+                    <div className="flex items-baseline gap-3 sm:gap-4 min-w-0">
+                      <span className="font-display font-bold text-lg text-[#D4A843] w-7 sm:w-8 shrink-0 tabular-nums">
                         {ch.roman}.
                       </span>
                       <div className="min-w-0 space-y-0.5">
                         <button
                           type="button"
                           onClick={() => jumpToPageNumber(ch.pageNumber)}
-                          className="font-display text-2xl font-semibold text-[#F4F0E6] hover:text-[#D4A843] transition-colors text-left block"
+                          className="font-display text-[21px] sm:text-2xl font-semibold text-[#F4F0E6] hover:text-[#D4A843] transition-colors text-left block leading-snug"
                         >
                           {t(ch.title, lang)}
                         </button>
                         <p className="text-xs text-[#A8A29E]">
-                          {t(ch.bibleRef, lang)} · {t(ch.setting, lang)} · {ui.originLabels[ch.originTag]}
+                          {t(ch.bibleRef, lang)} · {t(ch.setting, lang)} · {ui.bookShortLabels[ch.book]}
                         </p>
                       </div>
                     </div>
@@ -634,9 +626,9 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => jumpToPageNumber(ch.pageNumber)}
-                      className="text-xs font-semibold text-[#D4A843] hover:text-[#F4F0E6] transition-colors whitespace-nowrap shrink-0 self-start sm:self-center"
+                      className="text-xs font-semibold text-[#D4A843] hover:text-[#F4F0E6] transition-colors whitespace-nowrap shrink-0 self-start sm:self-center pl-10 sm:pl-0"
                     >
-                      {ui.openPageBtn} · p.{String(ch.pageNumber).padStart(2, '0')}
+                      {ui.openPageBtn} · {formatPageNumber(ch.pageNumber)}
                     </button>
                   </div>
                 ))}
@@ -646,7 +638,7 @@ export default function App() {
 
           {/* Protagonist Profiles */}
           <section id="characters" className="border-t border-white/10">
-            <div className="max-w-7xl mx-auto px-5 sm:px-6 py-16 space-y-10">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-8 sm:space-y-10">
               <div className="max-w-xl space-y-2">
                 <p className="text-xs font-semibold text-[#D4A843]">{ui.sectionCharactersEyebrow}</p>
                 <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight">
@@ -654,17 +646,17 @@ export default function App() {
                 </h2>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-7">
-                {CHARACTER_DOSSIERS.map((hero) => {
-                  const target = CHAPTERS.find((c) => c.id === hero.signatureChapterId);
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-7">
+                {dossiers.map((hero) => {
+                  const target = numberedChapters.find((c) => c.id === hero.signatureChapterId);
                   return (
                     <div
                       key={hero.id}
-                      className="p-7 rounded-xl bg-[#111116] border border-white/10 flex flex-col justify-between gap-6"
+                      className="p-5 sm:p-7 rounded-xl bg-[#111116] border border-white/10 flex flex-col justify-between gap-5 sm:gap-6"
                     >
-                      <div className="space-y-3">
+                      <div className="space-y-2.5 sm:space-y-3">
                         <p className="text-xs text-[#A8A29E]">{t(hero.breed, lang)}</p>
-                        <h3 className="font-display text-3xl font-bold text-[#F4F0E6]">
+                        <h3 className="font-display text-[28px] sm:text-3xl font-bold text-[#F4F0E6] leading-tight">
                           {t(hero.name, lang)}
                         </h3>
                         <p className="text-sm font-medium text-[#D4A843]">{t(hero.title, lang)}</p>
@@ -678,7 +670,7 @@ export default function App() {
                           <button
                             type="button"
                             onClick={() => jumpToPageNumber(target.pageNumber)}
-                            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-white/15 text-xs font-semibold text-[#F4F0E6] hover:border-[#D4A843] hover:text-[#D4A843] transition-colors"
+                            className="min-h-[40px] inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-white/15 text-xs font-semibold text-[#F4F0E6] hover:border-[#D4A843] hover:text-[#D4A843] transition-colors text-left"
                           >
                             {ui.openPageBtn}: {target.roman}. {t(target.title, lang)}
                           </button>
@@ -691,68 +683,84 @@ export default function App() {
             </div>
           </section>
 
-          {/* Editorial Story Revision Audit (v1 -> v2) */}
-          <section id="audit" className="border-t border-white/10 bg-[#0C0C10]">
-            <div className="max-w-7xl mx-auto px-5 sm:px-6 py-16 space-y-10">
+          {/* Complete Edition Highlights */}
+          <section id="edition" className="border-t border-white/10 bg-[#0C0C10]">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-8 sm:space-y-10">
               <div className="max-w-3xl space-y-3">
-                <p className="text-xs font-semibold text-[#D4A843]">{ui.sectionAuditEyebrow}</p>
+                <p className="text-xs font-semibold text-[#D4A843]">{ui.sectionEditionEyebrow}</p>
                 <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight">
-                  {ui.sectionAuditHeading}
+                  {ui.sectionEditionHeading}
                 </h2>
-                <p className="text-[15px] leading-relaxed text-[#C4BEB2]">{ui.sectionAuditIntro}</p>
+                <p className="text-[14px] sm:text-[15px] leading-relaxed text-[#C4BEB2]">
+                  {ui.sectionEditionIntro}
+                </p>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {ui.auditItems.map((item) => (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6">
+                {ui.editionHighlights.map((item) => (
                   <div
-                    key={item.title}
-                    className="p-6 rounded-xl bg-[#111116] border border-white/10 space-y-4"
+                    key={item.label}
+                    className="p-5 sm:p-6 rounded-xl bg-[#111116] border border-white/10 space-y-3"
                   >
-                    <h3 className="font-display text-2xl font-bold text-[#F4F0E6]">{item.title}</h3>
-                    <div className="space-y-1.5 pb-3 border-b border-white/10">
-                      <span className="text-[10px] uppercase tracking-[0.16em] text-[#A8A29E] font-bold">
-                        v1
-                      </span>
-                      <p className="text-xs leading-relaxed text-[#A8A29E]">{item.before}</p>
-                    </div>
-                    <div className="space-y-1.5">
-                      <span className="text-[10px] uppercase tracking-[0.16em] text-[#D4A843] font-bold">
-                        v2
-                      </span>
-                      <p className="text-xs leading-relaxed text-[#E7E2D8]">{item.after}</p>
-                    </div>
+                    <p className="font-display text-5xl font-bold text-[#D4A843] leading-none tabular-nums">
+                      {item.stat}
+                    </p>
+                    <h3 className="font-display text-2xl font-bold text-[#F4F0E6]">{item.label}</h3>
+                    <p className="text-sm leading-relaxed text-[#C4BEB2]">{item.description}</p>
                   </div>
                 ))}
               </div>
             </div>
           </section>
+
+          <SupportSection ui={ui} />
         </main>
 
-        <footer className="border-t border-white/10 py-8">
-          <div className="max-w-7xl mx-auto px-5 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#A8A29E]">
+        <footer className="border-t border-white/10 py-7 sm:py-8">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#A8A29E] text-center sm:text-left">
             <span>{ui.footerNote}</span>
-            <a href="#top" className="hover:text-[#F4F0E6] transition-colors whitespace-nowrap shrink-0">
-              {ui.backToTop}
-            </a>
+            <div className="flex flex-wrap items-center justify-center gap-4">
+              <a
+                href={EDITION_LINKS.channelUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#D4A843] hover:text-[#F4F0E6] transition-colors whitespace-nowrap"
+              >
+                {EDITION_LINKS.channelDisplay}
+              </a>
+              <span aria-hidden="true">·</span>
+              <a
+                href={EDITION_LINKS.contactUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#D4A843] hover:text-[#F4F0E6] transition-colors whitespace-nowrap"
+              >
+                {EDITION_LINKS.contactDisplay}
+              </a>
+              <span aria-hidden="true">·</span>
+              <a href="#top" className="hover:text-[#F4F0E6] transition-colors whitespace-nowrap shrink-0">
+                {ui.backToTop}
+              </a>
+            </div>
           </div>
         </footer>
       </div>
 
-      {/* Off-screen A4 Render Stage (for html-to-image PDF & native vector @media print) */}
       <PdfExportStage
         ref={exportStageRef}
         pages={stagePages}
+        volumeId={stageConfig.volumeId}
         lang={stageConfig.lang}
         theme={stageConfig.theme}
       />
 
-      {/* Publication PDF Studio Modal */}
       <ExportPdfModal
         isOpen={isExportModalOpen}
         onClose={() => setIsExportModalOpen(false)}
         defaultLang={lang}
         defaultTheme={paperTheme}
         activePageNumber={currentPage.pageNumber}
+        uiLocales={uiLocales}
         isExporting={isExporting}
         exportProgress={exportProgress}
         exportStatus={exportStatus}

@@ -1,5 +1,7 @@
 export type Lang = 'ru' | 'en' | 'es';
 
+export type VolumeId = 'gospel' | 'catocalypse';
+
 export type PaperTheme = 'dark' | 'ivory';
 
 export type TestamentBook = 'prologue' | 'old' | 'new';
@@ -7,6 +9,11 @@ export type TestamentBook = 'prologue' | 'old' | 'new';
 export type ArtworkAspect = 'square' | 'landscape';
 
 export type LocalizedText = Record<Lang, string>;
+
+export interface ImageFocus {
+  objectPosition: string;
+  scale?: number;
+}
 
 export interface OverlayBubble {
   id: string;
@@ -37,29 +44,31 @@ export interface ChapterEntry {
   id: string;
   slug: string;
   book: TestamentBook;
-  chapterNumber: number; // 0 for prologue, 1..12 for chapters
+  chapterNumber: number; // 0 for prologue, 1..12 for canonical chapters
   roman: string;
-  pageNumber: number; // 1-based page in the 18-page book
   title: LocalizedText;
   subtitle: LocalizedText;
   setting: LocalizedText;
   bibleRef: LocalizedText;
   imageSrc: string;
   aspect: ArtworkAspect;
+  imageFocus?: ImageFocus;
   alt: LocalizedText;
   narration: LocalizedText;
   secondaryCaption: LocalizedText;
   dialogue: DialogueLine[];
   scriptureQuote: LocalizedText;
   sfxLabel?: LocalizedText;
-  originTag: 'legacy' | 'new';
-  revisionNote: LocalizedText;
   overlayBubbles?: OverlayBubble[];
   cornerPatch?: CornerPatch;
 }
 
+export interface NumberedChapter extends ChapterEntry {
+  pageNumber: number;
+}
+
 export interface CharacterDossier {
-  id: 'mittens' | 'shadow';
+  id: string;
   name: LocalizedText;
   title: LocalizedText;
   breed: LocalizedText;
@@ -73,6 +82,7 @@ export type BookPageSpec =
   | { kind: 'cover'; pageNumber: number }
   | { kind: 'title'; pageNumber: number }
   | { kind: 'toc'; pageNumber: number }
-  | { kind: 'chapter'; pageNumber: number; chapter: ChapterEntry }
-  | { kind: 'dossier_audit'; pageNumber: number }
-  | { kind: 'colophon'; pageNumber: number };
+  | { kind: 'chapter'; pageNumber: number; chapter: NumberedChapter }
+  | { kind: 'dossier'; pageNumber: number }
+  | { kind: 'colophon'; pageNumber: number }
+  | { kind: 'support'; pageNumber: number };
