@@ -1,0 +1,8 @@
+{
+  "name": "Gospel of the Black Cats",
+  "description": "A six-panel gothic baroque cyberpunk comic gallery chronicling Pope Mittens and Archmage Shadow through sacred parodies.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
